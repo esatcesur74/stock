@@ -1,0 +1,494 @@
+// EKIP Takip — veritabanı şeması
+// Tüm tablolarda company_id var (multi-tenant). RLS politikaları: supabase/rls.sql
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Şirket ve kullanıcılar ─────────────
+
+enum Role {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+model Company {
+  id                String    @id @default(uuid()) @db.Uuid
+  name              String
+  orgNr             String?   @map("org_nr")
+  currency          String    @default("NOK")
+  mvaRegisteredFrom DateTime? @map("mva_registered_from") @db.Date
+  mvaRatePct        Decimal   @default(25) @map("mva_rate_pct") @db.Decimal(5, 2)
+  defaultUsdNok     Decimal   @default(10) @map("default_usd_nok") @db.Decimal(10, 4)
+  lowStockDefault   Int       @default(3) @map("low_stock_default")
+  // Tahmini gelir vergisi oranı: dashboard'da "vergi sonrası tahmini kâr" için (opsiyonel)
+  incomeTaxRatePct  Decimal?  @map("income_tax_rate_pct") @db.Decimal(5, 2)
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  memberships    Membership[]
+  drops          Drop[]
+  products       Product[]
+  variants       Variant[]
+  suppliers      Supplier[]
+  purchaseOrders PurchaseOrder[]
+  purchaseItems  PurchaseItem[]
+  stockMovements StockMovement[]
+  sales          Sale[]
+  saleItems      SaleItem[]
+  shippingCosts  ShippingCost[]
+  payments       PaymentTransaction[]
+  integrations   Integration[]
+  webhookEvents  WebhookEvent[]
+  auditLogs      AuditLog[]
+
+  @@map("companies")
+}
+
+model Profile {
+  id          String       @id @db.Uuid // = auth.users.id
+  email       String       @unique
+  fullName    String?      @map("full_name")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  memberships Membership[]
+
+  @@map("profiles")
+}
+
+model Membership {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  profileId String   @map("profile_id") @db.Uuid
+  role      Role     @default(STAFF)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, profileId])
+  @@map("memberships")
+}
+
+// ───────────── Ürünler ─────────────
+
+model Drop {
+  id        String    @id @default(uuid()) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  name      String
+  season    String?
+  startsAt  DateTime? @map("starts_at") @db.Date
+  endsAt    DateTime? @map("ends_at") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  products       Product[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([companyId, name])
+  @@map("drops")
+}
+
+model Product {
+  id                   String   @id @default(uuid()) @db.Uuid
+  companyId            String   @map("company_id") @db.Uuid
+  dropId               String?  @map("drop_id") @db.Uuid
+  name                 String
+  category             String?
+  description          String?
+  // Elle girilen tahmini birim maliyet (varyantlar için varsayılan)
+  estimatedUnitCostNok Decimal? @map("estimated_unit_cost_nok") @db.Decimal(12, 2)
+  archived             Boolean  @default(false)
+  // Sadece sample aşamasında kalıp bulk'a geçmeyen ürün (arşivlenir)
+  sampleOnly           Boolean  @default(false) @map("sample_only")
+  imageUrl             String?  @map("image_url")
+  imagePath            String?  @map("image_path") // Supabase Storage yolu
+  shopifyProductId     String?  @map("shopify_product_id")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  drop     Drop?     @relation(fields: [dropId], references: [id], onDelete: SetNull)
+  variants Variant[]
+
+  @@index([companyId, dropId])
+  @@map("products")
+}
+
+model Variant {
+  id                     String   @id @default(uuid()) @db.Uuid
+  companyId              String   @map("company_id") @db.Uuid
+  productId              String   @map("product_id") @db.Uuid
+  sku                    String
+  size                   String?
+  color                  String?
+  salePriceNok           Decimal  @map("sale_price_nok") @db.Decimal(12, 2) // MVA dahil
+  // Varyanta özel tahmini maliyet; boşsa ürünün tahmini kullanılır
+  estimatedUnitCostNok   Decimal? @map("estimated_unit_cost_nok") @db.Decimal(12, 2)
+  weightKg               Decimal? @map("weight_kg") @db.Decimal(8, 3)
+  lowStockThreshold      Int?     @map("low_stock_threshold")
+  // Cache alanları (kaynak: stock_movements)
+  stockQty               Int      @default(0) @map("stock_qty")
+  avgCostNok             Decimal  @default(0) @map("avg_cost_nok") @db.Decimal(12, 2)
+  shopifyVariantId       String?  @map("shopify_variant_id")
+  shopifyInventoryItemId String?  @map("shopify_inventory_item_id")
+  archived               Boolean  @default(false)
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  purchaseItems  PurchaseItem[]
+  stockMovements StockMovement[]
+  saleItems      SaleItem[]
+
+  @@unique([companyId, sku])
+  @@index([companyId, shopifyVariantId])
+  @@map("variants")
+}
+
+// ───────────── Satın alma ─────────────
+
+enum SupplierPlatform {
+  ALIBABA
+  OTHER
+}
+
+enum PurchaseType {
+  SAMPLE
+  BULK
+}
+
+enum PurchaseStatus {
+  DRAFT
+  ORDERED
+  SHIPPED
+  RECEIVED
+  CANCELLED
+}
+
+enum AllocationMethod {
+  BY_WEIGHT
+  BY_VALUE
+  BY_QTY
+}
+
+model Supplier {
+  id        String           @id @default(uuid()) @db.Uuid
+  companyId String           @map("company_id") @db.Uuid
+  name      String
+  platform  SupplierPlatform @default(ALIBABA)
+  contact   String?
+  notes     String?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  purchaseOrders PurchaseOrder[]
+
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id            String           @id @default(uuid()) @db.Uuid
+  companyId     String           @map("company_id") @db.Uuid
+  dropId        String?          @map("drop_id") @db.Uuid
+  supplierId    String?          @map("supplier_id") @db.Uuid
+  reference     String?
+  type          PurchaseType     @default(BULK)
+  status        PurchaseStatus   @default(DRAFT)
+  orderDate     DateTime         @default(now()) @map("order_date") @db.Date
+  receivedAt    DateTime?        @map("received_at")
+  usdNokRate    Decimal          @map("usd_nok_rate") @db.Decimal(10, 4)
+  shippingNok   Decimal          @default(0) @map("shipping_nok") @db.Decimal(12, 2)
+  customsNok    Decimal          @default(0) @map("customs_nok") @db.Decimal(12, 2)
+  // Import MVA indirilebilir: maliyete girmez, MVA özetinde ayrı gösterilir
+  importMvaNok  Decimal          @default(0) @map("import_mva_nok") @db.Decimal(12, 2)
+  otherCostsNok Decimal          @default(0) @map("other_costs_nok") @db.Decimal(12, 2)
+  allocation    AllocationMethod @default(BY_WEIGHT)
+  notes         String?
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  company  Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  drop     Drop?          @relation(fields: [dropId], references: [id], onDelete: SetNull)
+  supplier Supplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  items    PurchaseItem[]
+
+  @@index([companyId, dropId])
+  @@map("purchase_orders")
+}
+
+model PurchaseItem {
+  id                String   @id @default(uuid()) @db.Uuid
+  companyId         String   @map("company_id") @db.Uuid
+  purchaseOrderId   String   @map("purchase_order_id") @db.Uuid
+  variantId         String?  @map("variant_id") @db.Uuid
+  description       String?
+  quantity          Int
+  unitPriceUsd      Decimal  @map("unit_price_usd") @db.Decimal(12, 4)
+  // Ağırlık bazlı dağıtım için birim ağırlık (kg)
+  unitWeightKg      Decimal? @map("unit_weight_kg") @db.Decimal(8, 3)
+  landedUnitCostNok Decimal  @default(0) @map("landed_unit_cost_nok") @db.Decimal(12, 2)
+  landedOverridden  Boolean  @default(false) @map("landed_overridden")
+
+  company       Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  purchaseOrder PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  variant       Variant?        @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  movements     StockMovement[]
+
+  @@map("purchase_items")
+}
+
+// ───────────── Stok ─────────────
+
+enum MovementType {
+  PURCHASE_RECEIPT
+  SALE
+  RETURN
+  ADJUSTMENT
+}
+
+model StockMovement {
+  id             String       @id @default(uuid()) @db.Uuid
+  companyId      String       @map("company_id") @db.Uuid
+  variantId      String       @map("variant_id") @db.Uuid
+  qtyDelta       Int          @map("qty_delta")
+  type           MovementType
+  unitCostNok    Decimal      @map("unit_cost_nok") @db.Decimal(12, 2)
+  reason         String?
+  purchaseItemId String?      @map("purchase_item_id") @db.Uuid
+  saleItemId     String?      @map("sale_item_id") @db.Uuid
+  createdBy      String?      @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  variant      Variant       @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  purchaseItem PurchaseItem? @relation(fields: [purchaseItemId], references: [id], onDelete: SetNull)
+  saleItem     SaleItem?     @relation(fields: [saleItemId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, variantId, createdAt])
+  @@map("stock_movements")
+}
+
+// ───────────── Satış ─────────────
+
+enum SaleChannel {
+  SHOPIFY
+  VIPPS
+  POPUP
+  INVOICE
+  MANUAL
+}
+
+enum SaleStatus {
+  OPEN
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  CANCELLED
+}
+
+model Sale {
+  id                 String      @id @default(uuid()) @db.Uuid
+  companyId          String      @map("company_id") @db.Uuid
+  channel            SaleChannel
+  externalId         String?     @map("external_id")
+  orderNumber        String?     @map("order_number")
+  soldAt             DateTime    @map("sold_at")
+  status             SaleStatus  @default(PAID)
+  mvaApplicable      Boolean     @default(true) @map("mva_applicable")
+  customerName       String?     @map("customer_name")
+  trackingNo         String?     @map("tracking_no") // sendingsnummer (Shopify fulfillment veya elle)
+  shippingChargedNok Decimal     @default(0) @map("shipping_charged_nok") @db.Decimal(12, 2) // MVA dahil
+  shippingPaidNok    Decimal     @default(0) @map("shipping_paid_nok") @db.Decimal(12, 2) // Profrakt
+  paymentFeeNok      Decimal     @default(0) @map("payment_fee_nok") @db.Decimal(12, 2)
+  grossTotalNok      Decimal     @default(0) @map("gross_total_nok") @db.Decimal(12, 2)
+  netRevenueNok      Decimal     @default(0) @map("net_revenue_nok") @db.Decimal(12, 2)
+  mvaNok             Decimal     @default(0) @map("mva_nok") @db.Decimal(12, 2)
+  costTotalNok       Decimal     @default(0) @map("cost_total_nok") @db.Decimal(12, 2)
+  profitNok          Decimal     @default(0) @map("profit_nok") @db.Decimal(12, 2)
+  marginPct          Decimal     @default(0) @map("margin_pct") @db.Decimal(7, 2)
+  // Elle değiştirilen alanlar: yeniden hesaplamada ezilmez. Örn. {"paymentFeeNok": true}
+  overrides          Json        @default("{}")
+  raw                Json?
+  notes              String?
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
+
+  company       Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items         SaleItem[]
+  shippingCosts ShippingCost[]
+  payments      PaymentTransaction[]
+
+  @@unique([companyId, channel, externalId])
+  @@index([companyId, soldAt])
+  @@index([companyId, trackingNo])
+  @@map("sales")
+}
+
+model SaleItem {
+  id           String  @id @default(uuid()) @db.Uuid
+  companyId    String  @map("company_id") @db.Uuid
+  saleId       String  @map("sale_id") @db.Uuid
+  variantId    String? @map("variant_id") @db.Uuid
+  externalId   String? @map("external_id")
+  skuSnapshot  String? @map("sku_snapshot")
+  title        String?
+  quantity     Int
+  refundedQty  Int     @default(0) @map("refunded_qty")
+  listPriceNok Decimal @map("list_price_nok") @db.Decimal(12, 2) // birim, MVA dahil
+  discountNok  Decimal @default(0) @map("discount_nok") @db.Decimal(12, 2) // satır toplamı
+  discountPct  Decimal @default(0) @map("discount_pct") @db.Decimal(7, 2)
+  grossNok     Decimal @default(0) @map("gross_nok") @db.Decimal(12, 2)
+  netNok       Decimal @default(0) @map("net_nok") @db.Decimal(12, 2)
+  unitCostNok  Decimal @default(0) @map("unit_cost_nok") @db.Decimal(12, 2)
+  // ACTUAL | ESTIMATE | NONE | MANUAL — tahmini maliyetli satışlar gerçek maliyet gelince güncellenir
+  costSource   String  @default("ACTUAL") @map("cost_source")
+  profitNok    Decimal @default(0) @map("profit_nok") @db.Decimal(12, 2)
+  overrides    Json    @default("{}")
+
+  company   Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sale      Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  variant   Variant?        @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  movements StockMovement[]
+
+  @@map("sale_items")
+}
+
+// ───────────── Ödeme hareketleri (Vipps Report API) ─────────────
+
+model PaymentTransaction {
+  id           String      @id @default(uuid()) @db.Uuid
+  companyId    String      @map("company_id") @db.Uuid
+  provider     String      @default("VIPPS")
+  pspReference String      @map("psp_reference")
+  reference    String?
+  entryType    String      @map("entry_type") // capture | refund
+  amountNok    Decimal     @map("amount_nok") @db.Decimal(12, 2)
+  feeNok       Decimal     @default(0) @map("fee_nok") @db.Decimal(12, 2)
+  occurredAt   DateTime    @map("occurred_at")
+  ledgerDate   String?     @map("ledger_date")
+  saleId       String?     @map("sale_id") @db.Uuid
+  match        MatchStatus @default(NONE)
+  raw          Json?
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sale    Sale?   @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, provider, pspReference, entryType])
+  @@index([companyId, saleId])
+  @@map("payment_transactions")
+}
+
+// ───────────── Kargo (Profrakt) ─────────────
+
+enum MatchStatus {
+  AUTO
+  MANUAL
+  NONE
+}
+
+model ShippingCost {
+  id          String      @id @default(uuid()) @db.Uuid
+  companyId   String      @map("company_id") @db.Uuid
+  provider    String      @default("PROFRAKT")
+  invoiceNo   String?     @map("invoice_no")
+  invoiceDate DateTime?   @map("invoice_date") @db.Date
+  trackingNo  String?     @map("tracking_no")
+  orderRef    String?     @map("order_ref")
+  amountNok   Decimal     @map("amount_nok") @db.Decimal(12, 2) // kâr hesabına giren tutar (MVA indirilebiliyorsa hariç)
+  grossNok    Decimal?    @map("gross_nok") @db.Decimal(12, 2) // faturadaki MVA dahil tutar
+  description String?
+  saleId      String?     @map("sale_id") @db.Uuid
+  match       MatchStatus @default(NONE)
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sale    Sale?   @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, trackingNo])
+  @@index([companyId, orderRef])
+  @@map("shipping_costs")
+}
+
+// ───────────── Entegrasyon, webhook, log ─────────────
+
+enum IntegrationProvider {
+  SHOPIFY
+  VIPPS
+  PROFRAKT
+}
+
+model Integration {
+  id                     String              @id @default(uuid()) @db.Uuid
+  companyId              String              @map("company_id") @db.Uuid
+  provider               IntegrationProvider
+  // AES-256-GCM ile şifreli JSON (shop domain, access token vb.)
+  configEncrypted        String              @map("config_encrypted")
+  webhookSecretEncrypted String?             @map("webhook_secret_encrypted")
+  // Webhook'ta şirketi bulmak için düz metin anahtar (örn. Shopify shop domain)
+  lookupKey              String?             @map("lookup_key")
+  active                 Boolean             @default(true)
+  lastSyncAt             DateTime?           @map("last_sync_at")
+  createdAt              DateTime            @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, provider])
+  @@index([provider, lookupKey])
+  @@map("integrations")
+}
+
+model WebhookEvent {
+  id          String              @id @default(uuid()) @db.Uuid
+  companyId   String              @map("company_id") @db.Uuid
+  provider    IntegrationProvider
+  externalId  String              @map("external_id")
+  topic       String
+  payload     Json
+  processedAt DateTime?           @map("processed_at")
+  error       String?
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalId])
+  @@map("webhook_events")
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum AuditSource {
+  USER
+  SHOPIFY
+  VIPPS
+  PROFRAKT
+  SYSTEM
+}
+
+model AuditLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  companyId String      @map("company_id") @db.Uuid
+  profileId String?     @map("profile_id") @db.Uuid
+  entity    String
+  entityId  String      @map("entity_id")
+  action    AuditAction
+  before    Json?
+  after     Json?
+  source    AuditSource @default(USER)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, entity, entityId])
+  @@map("audit_logs")
+}
