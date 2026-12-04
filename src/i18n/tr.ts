@@ -42,6 +42,11 @@ export const tr = {
     signup: "Hesap oluştur",
     error: "Giriş başarısız",
     checkEmail: "E-postanı kontrol et, doğrulama linki gönderildi.",
+    remember: "Beni hatırla",
+    forgot: "Şifremi unuttum",
+    resetSent: "Şifre sıfırlama linki e-postana gönderildi. Linki bu tarayıcıda aç.",
+    newPassword: "Yeni şifre belirle",
+    passwordAgain: "Şifre (tekrar)",
   },
   onboarding: {
     title: "Şirketini oluştur",
