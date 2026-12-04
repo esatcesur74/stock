@@ -8,6 +8,7 @@ import { d, formatNok, parseAmount } from "@/lib/money";
 import { exMva } from "@/modules/mva/mva";
 import { addShipping, deleteShipping, findSaleByRef, linkShipping } from "@/modules/shipping/service";
 import { Empty, PageHeader, Stat, TableWrap } from "@/components/ui";
+import { Flash, Submit } from "@/components/submit";
 
 function today() {
   return new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
@@ -79,7 +80,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-4">
       <PageHeader title="Kargo" />
-      {sp.msg && <p className="rounded bg-neutral-100 p-2 text-sm">{sp.msg}</p>}
+      <Flash message={sp.msg} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label={`Müşteriden alınan ${year} (MVA hariç)`} value={formatNok(charged)} />
@@ -123,7 +124,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
           <input type="checkbox" name="inclMva" defaultChecked /> Tutar MVA dahil (MVA kaydından sonra kâra MVA hariç tutar yazılır)
         </label>
         <div className="sm:col-span-2 sm:text-right">
-          <button className="btn">Kargo ekle</button>
+          <Submit className="btn">Kargo ekle</Submit>
         </div>
       </form>
 
@@ -160,7 +161,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
                     <form action={relink} className="flex gap-1">
                       <input type="hidden" name="id" value={c.id} />
                       <input className="input w-28" name="ref" list="orders" defaultValue={c.sale?.orderNumber ?? ""} placeholder="sipariş no" />
-                      <button className="btn-secondary">Bağla</button>
+                      <Submit className="btn-secondary">Bağla</Submit>
                       {c.sale && (
                         <Link href={`/sales/${c.sale.id}`} className="self-center text-xs underline">aç</Link>
                       )}
@@ -169,7 +170,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
                   <td>
                     <form action={remove}>
                       <input type="hidden" name="id" value={c.id} />
-                      <button className="text-xs text-red-700 hover:underline">Sil</button>
+                      <Submit className="text-xs text-red-700 hover:underline">Sil</Submit>
                     </form>
                   </td>
                 </tr>

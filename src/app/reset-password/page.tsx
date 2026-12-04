@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { t } from "@/i18n";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { Submit } from "@/components/submit";
 
 async function save(fd: FormData) {
   "use server";
@@ -28,7 +29,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           <span className="label">{t.auth.passwordAgain}</span>
           <input className="input" type="password" name="password2" required minLength={8} autoComplete="new-password" />
         </label>
-        <button className="btn w-full">{t.common.save}</button>
+        <Submit className="btn w-full">{t.common.save}</Submit>
       </form>
     </main>
   );

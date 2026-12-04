@@ -3,6 +3,7 @@ import { t } from "@/i18n";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { Field } from "@/components/ui";
+import { Submit } from "@/components/submit";
 
 async function createCompany(formData: FormData) {
   "use server";
@@ -36,7 +37,7 @@ export default async function OnboardingPage() {
         <Field label={t.onboarding.name} name="name" defaultValue="EKIP" required />
         <Field label={t.onboarding.orgNr} name="orgNr" />
         <Field label={t.onboarding.mvaFrom} name="mvaRegisteredFrom" type="date" defaultValue="2026-07-01" />
-        <button className="btn w-full">{t.onboarding.create}</button>
+        <Submit className="btn w-full">{t.onboarding.create}</Submit>
       </form>
     </main>
   );

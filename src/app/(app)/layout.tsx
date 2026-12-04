@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/auth";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { Submit } from "@/components/submit";
 
 const nav = [
   { href: "/dashboard", label: t.nav.dashboard },
@@ -45,9 +46,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
           ))}
           <form action={logout} className="md:mt-4">
-            <button className="rounded-md px-3 py-2 text-left text-sm whitespace-nowrap text-neutral-500 hover:bg-neutral-100">
+            <Submit className="rounded-md px-3 py-2 text-left text-sm whitespace-nowrap text-neutral-500 hover:bg-neutral-100">
               {t.nav.logout}
-            </button>
+            </Submit>
           </form>
         </nav>
       </aside>

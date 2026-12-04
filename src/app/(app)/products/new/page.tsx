@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getContext } from "@/lib/auth";
 import { Field, PageHeader, Select } from "@/components/ui";
 import { createProduct } from "../actions";
+import { Submit } from "@/components/submit";
 
 export default async function NewProductPage() {
   const ctx = await getContext();
@@ -29,7 +30,7 @@ export default async function NewProductPage() {
           <textarea className="input" name="description" rows={2} />
         </label>
         <div className="sm:col-span-2">
-          <button className="btn">{t.common.save}</button>
+          <Submit className="btn">{t.common.save}</Submit>
         </div>
       </form>
     </div>

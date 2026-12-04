@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getContext } from "@/lib/auth";
 import { formatNok } from "@/lib/money";
 import { Empty, PageHeader, TableWrap } from "@/components/ui";
+import { Submit } from "@/components/submit";
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ drop?: string; q?: string; archived?: string }> }) {
   const ctx = await getContext();
@@ -47,7 +48,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="archived" value="1" defaultChecked={sp.archived === "1"} /> Kaldırılanlar / sample
         </label>
-        <button className="btn-secondary">{t.common.search}</button>
+        <Submit className="btn-secondary">{t.common.search}</Submit>
       </form>
 
       {products.length === 0 ? (

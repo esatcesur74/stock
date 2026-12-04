@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { t } from "@/i18n";
 import { createSupabaseServer, REMEMBER_COOKIE } from "@/lib/supabase/server";
+import { Submit } from "@/components/submit";
 
 const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
@@ -72,17 +73,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label className="flex items-center gap-2">
             <input type="checkbox" name="remember" defaultChecked /> {t.auth.remember}
           </label>
-          <button className="text-neutral-600 underline" formAction={forgot} formNoValidate>
+          <Submit className="text-neutral-600 underline" formAction={forgot} formNoValidate>
             {t.auth.forgot}
-          </button>
+          </Submit>
         </div>
         <div className="flex gap-2">
-          <button className="btn flex-1" formAction={login}>
+          <Submit className="btn flex-1" formAction={login}>
             {t.auth.login}
-          </button>
-          <button className="btn-secondary flex-1" formAction={signup}>
+          </Submit>
+          <Submit className="btn-secondary flex-1" formAction={signup}>
             {t.auth.signup}
-          </button>
+          </Submit>
         </div>
       </form>
     </main>

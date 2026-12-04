@@ -55,3 +55,31 @@ body {
     @apply inline-block rounded px-1.5 py-0.5 text-xs font-medium;
   }
 }
+
+/* Tıklanabilir öğelerde el imleci; işlem sürerken bekleme imleci */
+button:not(:disabled),
+[role="button"],
+summary,
+label:has(> input[type="checkbox"]) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+button[aria-busy="true"] {
+  cursor: wait;
+}
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -6,7 +6,9 @@ import { getContext, requireRole } from "@/lib/auth";
 import { str } from "@/lib/form";
 import { formatNok } from "@/lib/money";
 import { linkPayment, syncVipps } from "@/modules/integrations/vipps/sync";
+import { importVippsCsv } from "@/modules/integrations/vipps/csv";
 import { Empty, PageHeader, Stat, TableWrap } from "@/components/ui";
+import { Flash, Submit } from "@/components/submit";
 
 function daysAgo(n: number) {
   return new Date(Date.now() - n * 24 * 3600 * 1000);
@@ -21,6 +23,23 @@ async function runSync() {
     msg = `Vipps: ${r.imported} yeni kayıt, ${r.matched} satış eşleşti.`;
   } catch (e) {
     msg = `Hata: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  redirect(`/sales/vipps?msg=${encodeURIComponent(msg)}`);
+}
+
+async function upload(fd: FormData) {
+  "use server";
+  const ctx = await requireRole("STAFF");
+  const file = fd.get("file");
+  let msg: string;
+  if (!(file instanceof File) || file.size === 0) msg = "Hata: dosya seç.";
+  else {
+    try {
+      const r = await importVippsCsv(ctx.companyId, ctx.userId, await file.text());
+      msg = `Vipps raporu: ${r.added} yeni ödeme, ${r.matched} satış eşleşti${r.skipped ? `, ${r.skipped} satır okunamadı` : ""}.`;
+    } catch (e) {
+      msg = `Hata: ${e instanceof Error ? e.message : String(e)}`;
+    }
   }
   redirect(`/sales/vipps?msg=${encodeURIComponent(msg)}`);
 }
@@ -42,6 +61,7 @@ export default async function VippsPage({ searchParams }: { searchParams: Promis
     orderBy: { occurredAt: "desc" },
     take: 300,
   });
+  const total = await db.paymentTransaction.count({ where: { companyId: ctx.companyId, provider: "VIPPS" } });
   const unmatched = await db.paymentTransaction.count({ where: { companyId: ctx.companyId, provider: "VIPPS", entryType: "capture", saleId: null } });
 
   // Eşleştirme için aday satışlar: son 60 gün, ödeme bağlı olmayan
@@ -61,22 +81,35 @@ export default async function VippsPage({ searchParams }: { searchParams: Promis
         actions={
           integ && (
             <form action={runSync}>
-              <button className="btn">Şimdi senkronize et</button>
+              <Submit className="btn">Şimdi senkronize et</Submit>
             </form>
           )
         }
       />
-      {sp.msg && <p className="rounded bg-neutral-100 p-2 text-sm">{sp.msg}</p>}
-      {!integ && (
-        <Empty>
-          Vipps bağlı değil. <Link href="/settings" className="underline">Ayarlar</Link>’dan bağla.
-        </Empty>
-      )}
-      {integ && (
+      <Flash message={sp.msg} />
+      <form action={upload} className="card space-y-2">
+        <div className="text-sm font-medium">Vipps raporu yükle (CSV)</div>
+        <p className="text-xs text-neutral-500">
+          Vipps portalı → Reports → Settlement report → CSV indir, sonra buraya sürükle ya da seç. Aynı dosyayı tekrar yüklemek kopya oluşturmaz.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="file"
+            name="file"
+            accept=".csv,text/csv"
+            required
+            className="flex-1 cursor-pointer rounded border-2 border-dashed border-neutral-300 p-4 text-sm hover:border-neutral-500"
+          />
+          <Submit className="btn">Yükle</Submit>
+        </div>
+      </form>
+      {(integ || total > 0) && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="Eşleşmeyen tahsilat" value={unmatched} tone={unmatched ? "neg" : undefined} />
-            <Stat label="Son senkronizasyon" value={integ.lastSyncAt ? integ.lastSyncAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" }) : "—"} />
+            {integ && (
+              <Stat label="Son senkronizasyon" value={integ.lastSyncAt ? integ.lastSyncAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" }) : "—"} />
+            )}
           </div>
           <div className="flex gap-2 text-sm">
             <Link href="/sales/vipps" className={`rounded px-2 py-1 ${!sp.all ? "bg-neutral-900 text-white" : "bg-white"}`}>Eşleşmeyenler</Link>
@@ -120,7 +153,7 @@ export default async function VippsPage({ searchParams }: { searchParams: Promis
                                 </option>
                               ))}
                             </select>
-                            <button className="btn-secondary">Kaydet</button>
+                            <Submit className="btn-secondary">Kaydet</Submit>
                             {!p.saleId && (
                               <Link href="/sales/new?channel=VIPPS" className="btn-secondary" title="Bu ödeme için satış gir">
                                 + Satış

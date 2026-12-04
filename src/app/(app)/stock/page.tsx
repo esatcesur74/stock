@@ -9,6 +9,7 @@ import { effectiveUnitCost } from "@/modules/inventory/costing";
 import { lowStockThreshold, recordMovement } from "@/modules/inventory/stock";
 import { logAudit } from "@/lib/audit";
 import { DownloadLink, Empty, PageHeader, Stat, TableWrap } from "@/components/ui";
+import { Submit } from "@/components/submit";
 
 async function adjust(fd: FormData) {
   "use server";
@@ -77,7 +78,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="low" value="1" defaultChecked={!!sp.low} /> {s.lowStock}
         </label>
-        <button className="btn-secondary">{t.common.search}</button>
+        <Submit className="btn-secondary">{t.common.search}</Submit>
       </form>
 
       {shown.length === 0 ? (
@@ -121,7 +122,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
                       <input type="hidden" name="variantId" value={v.id} />
                       <input className="input w-16" name="delta" placeholder="±" inputMode="numeric" required />
                       <input className="input w-40" name="reason" placeholder={s.reason} required />
-                      <button className="btn-secondary">{t.common.save}</button>
+                      <Submit className="btn-secondary">{t.common.save}</Submit>
                     </form>
                   </td>
                 </tr>

@@ -194,7 +194,7 @@ export const tr = {
       title: "Shopify",
       shop: "Mağaza domaini (xxx.myshopify.com)",
       token: "Admin API access token",
-      secret: "Webhook / API secret",
+      secret: "Client secret (veya API secret)",
       apiVersion: "API sürümü",
       feePct: "Ödeme ücreti %",
       feeFixed: "Ödeme ücreti sabit (NOK)",

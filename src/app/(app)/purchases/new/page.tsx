@@ -4,6 +4,7 @@ import { getContext } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { createPurchase } from "../actions";
 import { PurchaseHeaderFields } from "../header-fields";
+import { Submit } from "@/components/submit";
 
 export default async function NewPurchasePage() {
   const ctx = await getContext();
@@ -17,7 +18,7 @@ export default async function NewPurchasePage() {
       <form action={createPurchase} className="card grid gap-3 sm:grid-cols-3">
         <PurchaseHeaderFields drops={drops} suppliers={suppliers} defaultRate={ctx.company.defaultUsdNok.toString()} />
         <div className="sm:col-span-3">
-          <button className="btn">{t.common.save}</button>
+          <Submit className="btn">{t.common.save}</Submit>
         </div>
       </form>
     </div>

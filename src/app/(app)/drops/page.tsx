@@ -5,6 +5,7 @@ import { getContext, requireRole } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { date, isoDate, str } from "@/lib/form";
 import { Empty, Field, PageHeader, TableWrap } from "@/components/ui";
+import { Submit } from "@/components/submit";
 
 async function saveDrop(fd: FormData) {
   "use server";
@@ -45,7 +46,7 @@ export default async function DropsPage() {
         <Field label={t.drops.season} name="season" placeholder="SS27" />
         <Field label={t.drops.startsAt} name="startsAt" type="date" />
         <Field label={t.drops.endsAt} name="endsAt" type="date" />
-        <button className="btn">{t.common.add}</button>
+        <Submit className="btn">{t.common.add}</Submit>
       </form>
 
       {drops.length === 0 ? (
@@ -74,7 +75,7 @@ export default async function DropsPage() {
                       <input className="input" type="date" name="startsAt" defaultValue={isoDate(dr.startsAt)} />
                       <input className="input" type="date" name="endsAt" defaultValue={isoDate(dr.endsAt)} />
                       <span className="num text-sm">{dr._count.products}</span>
-                      <button className="btn-secondary">{t.common.save}</button>
+                      <Submit className="btn-secondary">{t.common.save}</Submit>
                     </form>
                   </td>
                 </tr>

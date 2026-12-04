@@ -11,6 +11,7 @@ import { calcSale, type Overrides } from "@/modules/sales/calc";
 import { cancelSale, refundItem } from "@/modules/sales/manual";
 import { syncSaleShipping } from "@/modules/shipping/service";
 import { PageHeader, Stat, TableWrap } from "@/components/ui";
+import { Submit } from "@/components/submit";
 
 const ov = (j: unknown): Overrides => (j && typeof j === "object" ? { ...(j as Overrides) } : {});
 
@@ -194,7 +195,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
           </label>
           <p className="text-xs text-neutral-500 sm:col-span-4">{s.overrideHint}</p>
           <div className="sm:col-span-4">
-            <button className="btn">{t.common.save} &amp; {s.recalc.toLowerCase()}</button>
+            <Submit className="btn">{t.common.save} &amp; {s.recalc.toLowerCase()}</Submit>
           </div>
         </div>
       </form>
@@ -213,12 +214,12 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
                 <label className="flex items-center gap-1">
                   <input type="checkbox" name="restock" defaultChecked /> Stoğa geri koy
                 </label>
-                <button className="btn-secondary">İade et</button>
+                <Submit className="btn-secondary">İade et</Submit>
               </form>
             ))}
           <form action={cancel}>
             <input type="hidden" name="saleId" value={sale.id} />
-            <button className="btn-danger">Satışı iptal et (tüm ürünler stoğa döner)</button>
+            <Submit className="btn-danger">Satışı iptal et (tüm ürünler stoğa döner)</Submit>
           </form>
         </section>
       )}

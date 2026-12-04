@@ -10,6 +10,7 @@ import { DEFAULT_API_VERSION, normalizeShop, type ShopifyConfig } from "@/module
 import { registerShopifyWebhooks, syncShopifyProducts } from "@/modules/integrations/shopify/sync";
 import type { VippsConfig } from "@/modules/integrations/vipps/client";
 import { Field, PageHeader, TableWrap } from "@/components/ui";
+import { Flash, Submit } from "@/components/submit";
 
 async function saveCompany(fd: FormData) {
   "use server";
@@ -146,7 +147,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader title={s.title} />
-      {sp.msg && <p className="rounded bg-neutral-100 p-2 text-sm">{sp.msg}</p>}
+      <Flash message={sp.msg} />
 
       <section className="space-y-2">
         <h2 className="font-semibold">{s.company}</h2>
@@ -160,7 +161,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Field label={s.incomeTax} name="incomeTaxRatePct" type="number" defaultValue={dv(c.incomeTaxRatePct)} hint={s.incomeTaxHint} />
           {isOwner && (
             <div className="sm:col-span-3">
-              <button className="btn">{t.common.save}</button>
+              <Submit className="btn">{t.common.save}</Submit>
             </div>
           )}
         </form>
@@ -185,7 +186,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {s.shopify.webhookUrl}: <code>{webhookUrl}</code>
             </div>
             <div className="sm:col-span-2">
-              <button className="btn">{t.common.save}</button>
+              <Submit className="btn">{t.common.save}</Submit>
             </div>
           </form>
           {integ && (
@@ -194,10 +195,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" name="importMissing" /> {s.shopify.importMissing}
                 </label>
-                <button className="btn-secondary">{s.shopify.sync}</button>
+                <Submit className="btn-secondary">{s.shopify.sync}</Submit>
               </form>
               <form action={registerWebhooks}>
-                <button className="btn-secondary">{"Webhook'ları kaydet"}</button>
+                <Submit className="btn-secondary">{"Webhook'ları kaydet"}</Submit>
               </form>
               {integ.lastSyncAt && <span className="text-xs text-neutral-500">Son eşleştirme: {integ.lastSyncAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}</span>}
             </div>
@@ -245,7 +246,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="checkbox" name="testMode" defaultChecked={vipps?.testMode} /> Test ortamı (apitest.vipps.no)
             </label>
             <div className="sm:col-span-2">
-              <button className="btn">{t.common.save}</button>
+              <Submit className="btn">{t.common.save}</Submit>
             </div>
           </form>
         </section>

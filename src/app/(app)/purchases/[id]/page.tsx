@@ -9,6 +9,7 @@ import { estimatedCost } from "@/modules/inventory/costing";
 import { PageHeader, Stat, TableWrap } from "@/components/ui";
 import { PurchaseHeaderFields } from "../header-fields";
 import { deleteItem, receivePurchase, saveItem, updatePurchase } from "../actions";
+import { Submit } from "@/components/submit";
 
 export default async function PurchasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -55,7 +56,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
           !received && (
             <form action={receivePurchase}>
               <input type="hidden" name="id" value={order.id} />
-              <button className="btn">{p.receive}</button>
+              <Submit className="btn">{p.receive}</Submit>
             </form>
           )
         }
@@ -141,13 +142,13 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                             t.common.none
                           )}
                         </span>
-                        {!received && <button className="btn-secondary">{t.common.save}</button>}
+                        {!received && <Submit className="btn-secondary">{t.common.save}</Submit>}
                       </form>
                       {!received && (
                         <form action={deleteItem}>
                           <input type="hidden" name="id" value={i.id} />
                           <input type="hidden" name="orderId" value={order.id} />
-                          <button className="btn-danger">×</button>
+                          <Submit className="btn-danger">×</Submit>
                         </form>
                       )}
                     </div>
@@ -176,7 +177,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                     <input className="input" name="unitPriceUsd" placeholder="USD" inputMode="decimal" required />
                     <input className="input" name="unitWeightKg" placeholder="kg (boş: varyant)" inputMode="decimal" />
                     <input className="input" name="description" placeholder={t.common.notes} />
-                    <button className="btn">{t.common.add}</button>
+                    <Submit className="btn">{t.common.add}</Submit>
                   </form>
                 </td>
               </tr>
@@ -189,7 +190,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
         <input type="hidden" name="id" value={order.id} />
         <PurchaseHeaderFields drops={drops} suppliers={suppliers} order={order} defaultRate={ctx.company.defaultUsdNok.toString()} />
         <div className="sm:col-span-3">
-          <button className="btn">{t.common.save}</button>
+          <Submit className="btn">{t.common.save}</Submit>
         </div>
       </form>
     </div>

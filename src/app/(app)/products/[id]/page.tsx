@@ -7,6 +7,7 @@ import { formatNok } from "@/lib/money";
 import { Field, PageHeader, Select, TableWrap } from "@/components/ui";
 import Image from "next/image";
 import { effectiveUnitCost } from "@/modules/inventory/costing";
+import { Flash, Submit } from "@/components/submit";
 import {
   archiveVariant,
   deleteProduct,
@@ -39,7 +40,7 @@ export default async function ProductPage({
   return (
     <div className="space-y-4">
       <PageHeader title={product.name} back="/products" />
-      {sp.msg && <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">{sp.msg}</p>}
+      <Flash message={sp.msg} tone="warn" />
       {product.sampleOnly && (
         <p className="rounded bg-neutral-100 p-2 text-sm">Bu ürün “sadece sample kaldı” olarak kaldırıldı. Listelerde, stokta ve raporlarda görünmez.</p>
       )}
@@ -53,27 +54,27 @@ export default async function ProductPage({
         <form action={uploadProductImage} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={product.id} />
           <input type="file" name="image" accept="image/*" capture="environment" className="text-sm" required />
-          <button className="btn-secondary">{product.imageUrl ? "Resmi değiştir" : "Resim yükle"}</button>
+          <Submit className="btn-secondary">{product.imageUrl ? "Resmi değiştir" : "Resim yükle"}</Submit>
         </form>
         {product.imageUrl && (
           <form action={removeProductImage}>
             <input type="hidden" name="id" value={product.id} />
-            <button className="btn-danger">Resmi kaldır</button>
+            <Submit className="btn-danger">Resmi kaldır</Submit>
           </form>
         )}
         <div className="ml-auto flex flex-wrap gap-2">
           <form action={setSampleOnly}>
             <input type="hidden" name="id" value={product.id} />
             <input type="hidden" name="on" value={product.sampleOnly ? "0" : "1"} />
-            <button className={product.sampleOnly ? "btn-secondary" : "btn-danger"}>
+            <Submit className={product.sampleOnly ? "btn-secondary" : "btn-danger"}>
               {product.sampleOnly ? "Geri al (aktif yap)" : "Sadece sample kaldı, kaldır"}
-            </button>
+            </Submit>
           </form>
           <form action={deleteProduct}>
             <input type="hidden" name="id" value={product.id} />
-            <button className="btn-danger" title="Sadece hiç satışı/stok hareketi olmayan ürünlerde">
+            <Submit className="btn-danger" title="Sadece hiç satışı/stok hareketi olmayan ürünlerde">
               Kalıcı sil
-            </button>
+            </Submit>
           </form>
         </div>
       </div>
@@ -103,7 +104,7 @@ export default async function ProductPage({
           <input type="checkbox" name="archived" defaultChecked={product.archived} /> {t.products.archived}
         </label>
         <div className="sm:col-span-3">
-          <button className="btn">{t.common.save}</button>
+          <Submit className="btn">{t.common.save}</Submit>
         </div>
       </form>
 
@@ -155,13 +156,13 @@ export default async function ProductPage({
                           </span>
                         );
                       })()}
-                      <button className="btn-secondary">{t.common.save}</button>
+                      <Submit className="btn-secondary">{t.common.save}</Submit>
                     </form>
                     <form action={archiveVariant}>
                       <input type="hidden" name="id" value={v.id} />
-                      <button className="btn-secondary" title={t.products.archived}>
+                      <Submit className="btn-secondary" title={t.products.archived}>
                         {v.archived ? "↺" : "×"}
-                      </button>
+                      </Submit>
                     </form>
                   </div>
                 </td>
@@ -178,7 +179,7 @@ export default async function ProductPage({
                   <input className="input" name="estimatedUnitCostNok" placeholder={t.products.estimatedCost} inputMode="decimal" />
                   <input className="input" name="weightKg" placeholder="kg" inputMode="decimal" />
                   <input className="input" name="lowStockThreshold" placeholder={t.products.lowStock} inputMode="numeric" />
-                  <button className="btn">{t.products.addVariant}</button>
+                  <Submit className="btn">{t.products.addVariant}</Submit>
                 </form>
               </td>
             </tr>

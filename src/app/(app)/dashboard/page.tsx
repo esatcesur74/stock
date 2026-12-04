@@ -5,6 +5,7 @@ import { getContext } from "@/lib/auth";
 import { formatNok, formatPct, formatNum } from "@/lib/money";
 import { estimateVsActual, margin, salesAnalytics, stockValuation } from "@/modules/dashboard/queries";
 import { DownloadLink, Empty, PageHeader, Stat, TableWrap } from "@/components/ui";
+import { Submit } from "@/components/submit";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ year?: string; drop?: string }> }) {
   const ctx = await getContext();
@@ -52,7 +53,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </option>
           ))}
         </select>
-        <button className="btn-secondary">{t.common.search}</button>
+        <Submit className="btn-secondary">{t.common.search}</Submit>
       </form>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
