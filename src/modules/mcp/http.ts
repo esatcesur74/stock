@@ -5,7 +5,7 @@ import { companyForToken, handleRpc, type RpcReq } from "./server";
 /** MCP isteğini işler: tek mesaj veya batch; bildirimlere 202 döner. */
 export async function mcpPost(req: Request, token: string | null) {
   const companyId = await companyForToken(token);
-  if (!companyId) return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Geçersiz anahtar" } }, { status: 401 });
+  if (!companyId) return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Invalid key" } }, { status: 401 });
   let body: RpcReq | RpcReq[];
   try {
     body = await req.json();

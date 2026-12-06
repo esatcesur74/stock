@@ -18,7 +18,7 @@ async function saveSale(fd: FormData) {
     if (!variantId || quantity <= 0) continue;
     lines.push({ variantId, quantity, listPriceNok: dec(fd, `price_${i}`), discountNok: dec(fd, `discount_${i}`), discountPct: dec(fd, `discountPct_${i}`) });
   }
-  if (lines.length === 0) throw new Error("En az bir ürün satırı gerekli");
+  if (lines.length === 0) throw new Error("Add at least one product line");
 
   // Saat bilgisi olmadan girilen tarihi Oslo öğlen saatine sabitle (gün kaymasın)
   const day = date(fd, "soldAt") ?? new Date();
@@ -60,7 +60,7 @@ export default async function NewSalePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-5xl space-y-4">
-      <PageHeader title="Yeni satış" back="/sales" />
+      <PageHeader title="New sale" sub="Pop-up, Vipps, invoice or manual sale. Shopify orders arrive automatically." back="/sales" />
       <SaleForm variants={opts} action={saveSale} defaultChannel={sp.channel ?? "POPUP"} today={today} />
     </div>
   );

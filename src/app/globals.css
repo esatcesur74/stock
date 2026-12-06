@@ -1,20 +1,125 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f6f6f4;
-  --foreground: #161616;
-}
+/*
+ * Theme: dark is the default, light via <html class="light">.
+ * In dark mode the neutral scale and white/black are inverted, so every
+ * bg-white / text-neutral-* / bg-neutral-900 utility in the pages follows the theme.
+ */
+@custom-variant dark (&:where(html:not(.light), html:not(.light) *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-online: var(--online);
+  --color-popup: var(--popup);
+  --color-profit: var(--profit);
+}
+
+:root {
+  --background: #0e0e0e;
+  --foreground: #f5f5f5;
+  --page-glow: radial-gradient(1100px 420px at 50% -160px, #3a3a3a 0%, transparent 70%);
+  --online: #7aa7ff;
+  --popup: #ffb547;
+  --profit: #c6f36b;
+  --hero-from: #ffffff;
+  --hero-to: #e6e6e6;
+  --hero-text: #0a0a0a;
+
+  --color-white: #181818;
+  --color-black: #ffffff;
+  --color-neutral-50: #1d1d1d;
+  --color-neutral-100: #242424;
+  --color-neutral-200: #2b2b2b;
+  --color-neutral-300: #3a3a3a;
+  --color-neutral-400: #5c5c5c;
+  --color-neutral-500: #8c8c8c;
+  --color-neutral-600: #a9a9a9;
+  --color-neutral-700: #cacaca;
+  --color-neutral-800: #e2e2e2;
+  --color-neutral-900: #f5f5f5;
+  --color-neutral-950: #ffffff;
+
+  --color-red-50: rgb(255 122 122 / 0.1);
+  --color-red-100: rgb(255 122 122 / 0.16);
+  --color-red-200: rgb(255 122 122 / 0.28);
+  --color-red-300: rgb(255 122 122 / 0.4);
+  --color-red-700: #ff8a8a;
+  --color-red-800: #ffa3a3;
+  --color-green-50: rgb(198 243 107 / 0.1);
+  --color-green-100: rgb(198 243 107 / 0.16);
+  --color-green-200: rgb(198 243 107 / 0.28);
+  --color-green-700: #c6f36b;
+  --color-green-800: #d4f78c;
+  --color-green-900: #e1faae;
+  --color-amber-50: rgb(255 181 71 / 0.1);
+  --color-amber-100: rgb(255 181 71 / 0.16);
+  --color-amber-200: rgb(255 181 71 / 0.28);
+  --color-amber-800: #ffc56e;
+  --color-amber-900: #ffd28f;
+  --color-blue-50: rgb(122 167 255 / 0.1);
+  --color-blue-100: rgb(122 167 255 / 0.16);
+  --color-blue-700: #9dbdff;
+  --color-blue-800: #b5ceff;
+  color-scheme: dark;
+}
+
+html.light {
+  --background: #f2f2ef;
+  --foreground: #141414;
+  --page-glow: radial-gradient(1100px 420px at 50% -160px, #ffffff 0%, transparent 70%);
+  --online: #2f63d6;
+  --popup: #d98200;
+  --profit: #4d7c0f;
+  --hero-from: #121212;
+  --hero-to: #2a2a2a;
+  --hero-text: #ffffff;
+
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f4f4f3;
+  --color-neutral-200: #e7e7e4;
+  --color-neutral-300: #d6d6d2;
+  --color-neutral-400: #a3a3a0;
+  --color-neutral-500: #73736f;
+  --color-neutral-600: #555552;
+  --color-neutral-700: #3f3f3d;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #141414;
+  --color-neutral-950: #0a0a0a;
+
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-green-200: #bbf7d0;
+  --color-green-700: #4d7c0f;
+  --color-green-800: #3f6212;
+  --color-green-900: #365314;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-blue-50: #eff6ff;
+  --color-blue-100: #dbeafe;
+  --color-blue-700: #1d4ed8;
+  --color-blue-800: #1e40af;
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
+  background: var(--page-glow), var(--background);
+  background-repeat: no-repeat;
   color: var(--foreground);
+  min-height: 100vh;
 }
 
 .num {
@@ -25,38 +130,58 @@ body {
 
 @layer components {
   .input {
-    @apply w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900;
+    @apply w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-500;
   }
   .label {
-    @apply mb-1 block text-xs font-medium text-neutral-600;
+    @apply mb-1 block text-xs font-medium text-neutral-500;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1 rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-900 px-4 py-2 text-sm font-semibold text-neutral-50 transition hover:opacity-85 disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1 rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 transition hover:border-neutral-400;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-1 rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50;
   }
   .card {
-    @apply rounded-lg border border-neutral-200 bg-white p-4;
+    @apply rounded-2xl border border-neutral-100 bg-white p-4;
   }
   .table {
     @apply w-full text-sm;
   }
   .table th {
-    @apply border-b border-neutral-200 px-2 py-2 text-left text-xs font-medium whitespace-nowrap text-neutral-500;
+    @apply border-b border-neutral-200 px-2 py-2 text-left text-[11px] font-medium tracking-wide whitespace-nowrap text-neutral-500 uppercase;
   }
   .table td {
-    @apply border-b border-neutral-100 px-2 py-2 align-middle;
+    @apply border-b border-neutral-100 px-2 py-2.5 align-middle;
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
   }
   .badge {
-    @apply inline-block rounded px-1.5 py-0.5 text-xs font-medium;
+    @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] whitespace-nowrap text-neutral-500;
+  }
+  .icon-btn {
+    @apply inline-grid h-9 w-9 place-items-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-500 transition hover:text-neutral-900;
+  }
+  .tab {
+    @apply rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-neutral-500 transition hover:text-neutral-900;
+  }
+  .tab-on {
+    @apply bg-neutral-900 font-semibold text-neutral-50 hover:text-neutral-50;
+  }
+  .hero {
+    background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+    color: var(--hero-text);
+    @apply rounded-2xl p-5;
   }
 }
 
-/* Tıklanabilir öğelerde el imleci; işlem sürerken bekleme imleci */
+/* Clickable things get a pointer; busy buttons a wait cursor */
 button:not(:disabled),
 [role="button"],
 summary,
@@ -68,6 +193,12 @@ button:disabled {
 }
 button[aria-busy="true"] {
   cursor: wait;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary {
+  list-style: none;
 }
 .spinner {
   display: inline-block;

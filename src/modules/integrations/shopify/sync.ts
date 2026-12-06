@@ -42,7 +42,7 @@ const COLOR = /^(colou?r|renk|farge|färg)$/i;
  */
 export async function syncShopifyProducts(companyId: string, profileId: string, importMissing: boolean) {
   const cfg = await loadShopifyConfig(companyId);
-  if (!cfg) throw new Error("Shopify bağlı değil");
+  if (!cfg) throw new Error("Shopify is not connected");
 
   const nodes: VariantNode[] = [];
   let after: string | null = null;
@@ -97,7 +97,7 @@ const TOPICS = ["ORDERS_CREATE", "ORDERS_UPDATED", "ORDERS_CANCELLED", "REFUNDS_
 
 export async function registerShopifyWebhooks(companyId: string, callbackUrl: string) {
   const cfg = await loadShopifyConfig(companyId);
-  if (!cfg) throw new Error("Shopify bağlı değil");
+  if (!cfg) throw new Error("Shopify is not connected");
   const results: string[] = [];
   for (const topic of TOPICS) {
     const data: { webhookSubscriptionCreate: { userErrors: { message: string }[] } } = await shopifyGraphql(
@@ -121,7 +121,7 @@ export async function registerShopifyWebhooks(companyId: string, callbackUrl: st
  */
 export async function importShopifyOrders(companyId: string, profileId: string, opts: { since?: Date; deductStock: boolean }) {
   const cfg = await loadShopifyConfig(companyId);
-  if (!cfg) throw new Error("Shopify bağlı değil");
+  if (!cfg) throw new Error("Shopify is not connected");
   const company = await db.company.findUniqueOrThrow({ where: { id: companyId } });
 
   const qs = new URLSearchParams({ status: "any", limit: "250", order: "created_at asc" });

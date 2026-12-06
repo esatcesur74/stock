@@ -22,7 +22,7 @@ export async function recomputeLanded(tx: Tx, companyId: string, orderId: string
  */
 export async function receiveOrder(tx: Tx, companyId: string, orderId: string, profileId: string) {
   const order = await tx.purchaseOrder.findFirstOrThrow({ where: { id: orderId, companyId }, include: { items: true } });
-  if (order.status === "RECEIVED") throw new Error("Bu sipariş zaten teslim alındı");
+  if (order.status === "RECEIVED") throw new Error("This order has already been received");
 
   await recomputeLanded(tx, companyId, orderId);
   const items = await tx.purchaseItem.findMany({ where: { purchaseOrderId: orderId } });
@@ -37,7 +37,7 @@ export async function receiveOrder(tx: Tx, companyId: string, orderId: string, p
         type: "PURCHASE_RECEIPT",
         unitCostNok: item.landedUnitCostNok,
         purchaseItemId: item.id,
-        reason: order.reference ? `Satın alma ${order.reference}` : "Satın alma",
+        reason: order.reference ? `Purchase ${order.reference}` : "Purchase",
         createdBy: profileId,
       });
     }

@@ -26,7 +26,7 @@ function list(v: string | null) {
 
 export async function createProduct(fd: FormData) {
   const ctx = await requireRole("ADMIN");
-  const name = str(fd, "name") ?? "Ürün";
+  const name = str(fd, "name") ?? "Product";
   const skuBase = str(fd, "skuBase") ?? skuPart(name);
   const sizes = list(str(fd, "sizes"));
   const colors = list(str(fd, "colors"));
@@ -124,9 +124,9 @@ export async function uploadProductImage(fd: FormData) {
   const ctx = await requireRole("STAFF");
   const id = str(fd, "id")!;
   const file = fd.get("image");
-  if (!(file instanceof File) || file.size === 0) redirect(`/products/${id}?msg=${encodeURIComponent("Resim seçilmedi")}`);
-  if (file.size > MAX_IMAGE) redirect(`/products/${id}?msg=${encodeURIComponent("Resim 4 MB'tan büyük olamaz")}`);
-  if (!file.type.startsWith("image/")) redirect(`/products/${id}?msg=${encodeURIComponent("Sadece resim dosyası")}`);
+  if (!(file instanceof File) || file.size === 0) redirect(`/products/${id}?msg=${encodeURIComponent("No image selected")}`);
+  if (file.size > MAX_IMAGE) redirect(`/products/${id}?msg=${encodeURIComponent("Image must be under 4 MB")}`);
+  if (!file.type.startsWith("image/")) redirect(`/products/${id}?msg=${encodeURIComponent("Images only")}`);
 
   const product = await db.product.findFirstOrThrow({ where: { id, companyId: ctx.companyId } });
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -134,7 +134,7 @@ export async function uploadProductImage(fd: FormData) {
 
   const supabase = await createSupabaseServer();
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
-  if (error) redirect(`/products/${id}?msg=${encodeURIComponent(`Yükleme hatası: ${error.message}`)}`);
+  if (error) redirect(`/products/${id}?msg=${encodeURIComponent(`Upload failed: ${error.message}`)}`);
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   if (product.imagePath) await supabase.storage.from(BUCKET).remove([product.imagePath]);
 
@@ -184,7 +184,7 @@ export async function deleteProduct(fd: FormData) {
     db.saleItem.count({ where: { variantId: { in: ids } } }),
     db.stockMovement.count({ where: { variantId: { in: ids } } }),
   ]);
-  if (sales > 0 || moves > 0) redirect(`/products/${id}?msg=${encodeURIComponent("Satışı veya stok hareketi olan ürün silinemez, arşivle.")}`);
+  if (sales > 0 || moves > 0) redirect(`/products/${id}?msg=${encodeURIComponent("A product with sales or stock movements can't be deleted. Archive it instead.")}`);
   if (product.imagePath) {
     const supabase = await createSupabaseServer();
     await supabase.storage.from(BUCKET).remove([product.imagePath]);

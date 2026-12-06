@@ -74,7 +74,7 @@ export async function salesAnalytics(companyId: string, opts: { year?: number; d
     const dropShares = new Map<string, { name: string; net: Decimal; cost: Decimal; units: number }>();
     for (const i of s.items) {
       const key = i.variant?.product.dropId ?? "none";
-      const name = i.variant?.product.drop?.name ?? "Drop yok";
+      const name = i.variant?.product.drop?.name ?? "No drop";
       const qty = i.quantity - i.refundedQty;
       const cur = dropShares.get(key) ?? { name, net: d(0), cost: d(0), units: 0 };
       cur.net = cur.net.plus(d(i.netNok));
@@ -179,7 +179,7 @@ export async function estimateVsActual(companyId: string, dropId?: string) {
       }
       const estimate = estQty ? r2(estSum.div(estQty)) : p.estimatedUnitCostNok ? r2(p.estimatedUnitCostNok) : null;
       const actual = actQty ? r2(actSum.div(actQty)) : null;
-      return { id: p.id, name: p.name, drop: p.drop?.name ?? "Drop yok", estimate, actual, diff: estimate && actual ? r2(actual.minus(estimate)) : null };
+      return { id: p.id, name: p.name, drop: p.drop?.name ?? "No drop", estimate, actual, diff: estimate && actual ? r2(actual.minus(estimate)) : null };
     })
     .filter((r) => r.estimate || r.actual);
 }

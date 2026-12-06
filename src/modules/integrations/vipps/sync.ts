@@ -31,9 +31,9 @@ const kr = (ore: number) => d(ore).div(100).toFixed(2);
  */
 export async function syncVipps(companyId: string) {
   const cfg = await loadVippsConfig(companyId);
-  if (!cfg) throw new Error("Vipps bağlı değil");
+  if (!cfg) throw new Error("Vipps is not connected");
   if (!cfg.ledgerIds?.length) cfg.ledgerIds = await findLedgers(cfg);
-  if (!cfg.ledgerIds.length) throw new Error("Vipps ledger bulunamadı (MSN / Vippsnummer kontrol et)");
+  if (!cfg.ledgerIds.length) throw new Error("No Vipps ledger found (check MSN / Vipps number)");
   cfg.cursors ??= {};
 
   let imported = 0;

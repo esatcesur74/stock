@@ -8,7 +8,8 @@ import { d, formatNok } from "@/lib/money";
 import { effectiveUnitCost } from "@/modules/inventory/costing";
 import { lowStockThreshold, recordMovement } from "@/modules/inventory/stock";
 import { logAudit } from "@/lib/audit";
-import { DownloadLink, Empty, PageHeader, Stat, TableWrap } from "@/components/ui";
+import { DownloadLink, Empty, PageHeader, Stat, STOCK_TABS, TableWrap, Tabs } from "@/components/ui";
+import { AskClaude } from "@/components/ask-claude";
 import { Submit } from "@/components/submit";
 
 async function adjust(fd: FormData) {
@@ -54,13 +55,12 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         title={s.title}
         actions={
           <>
-            <Link href="/stock/movements" className="btn-secondary">
-              {s.movements}
-            </Link>
-            <DownloadLink href="/api/export/stock?format=xlsx">{t.common.export} (Excel)</DownloadLink>
+            <AskClaude prompt={`My stock value is ${formatNok(totalValue)} across ${totalQty} units, and ${lowCount} variants are at or below their low stock threshold. Which products should I reorder, and how many, based on how fast they sell?`} />
+            <DownloadLink href="/api/export/stock?format=xlsx">{t.common.export}</DownloadLink>
           </>
         }
       />
+      <Tabs items={STOCK_TABS} active="/stock" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label={s.value} value={formatNok(totalValue)} />
         <Stat label={t.products.stock} value={totalQty} />

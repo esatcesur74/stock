@@ -52,32 +52,32 @@ const TOOLS: Tool[] = [
   {
     name: "profit_summary",
     description:
-      "EKIP kâr özeti: ciro, net gelir (MVA hariç), maliyet, kargo, ödeme ücreti, kâr ve marj. Aylık, yıllık ve drop bazında kırılım ile en çok satanlar. Tutarlar NOK.",
+      "EKIP profit summary: revenue, net revenue (excl. VAT), cost, shipping, payment fees, profit and margin, broken down by month, year and drop, plus best sellers. Amounts in NOK.",
     inputSchema: {
       type: "object",
       properties: {
-        year: { type: "number", description: "Yıl (ör. 2026). Boşsa tüm yıllar." },
-        drop: { type: "string", description: "Drop adı (isteğe bağlı)" },
+        year: { type: "number", description: "Year (e.g. 2026). Empty = all years." },
+        drop: { type: "string", description: "Drop name (optional)" },
       },
     },
     run: async (companyId, a) => {
       const dropName = s(a.drop);
       const drop = dropName ? await db.drop.findFirst({ where: { companyId, name: { equals: dropName, mode: "insensitive" } } }) : null;
-      if (dropName && !drop) return { error: `Drop bulunamadı: ${dropName}` };
+      if (dropName && !drop) return { error: `Drop not found: ${dropName}` };
       const r = await salesAnalytics(companyId, { year: n(a.year), dropId: drop?.id });
       return { total: r.total, afterTax: r.afterTax, byYear: r.byYear, byMonth: r.byMonth, byDrop: r.byDrop, bestSellers: r.bestSellers };
     },
   },
   {
     name: "list_sales",
-    description: "Satışları listeler (tarih, kanal, sipariş no, tutar, kâr, durum). En yeni önce.",
+    description: "Lists sales (date, channel, order no., amounts, profit, status). Newest first.",
     inputSchema: {
       type: "object",
       properties: {
-        from: { type: "string", description: "Başlangıç tarihi YYYY-MM-DD" },
-        to: { type: "string", description: "Bitiş tarihi YYYY-MM-DD (dahil)" },
+        from: { type: "string", description: "Start date YYYY-MM-DD" },
+        to: { type: "string", description: "End date YYYY-MM-DD (inclusive)" },
         channel: { type: "string", enum: ["SHOPIFY", "VIPPS", "POPUP", "INVOICE", "MANUAL"] },
-        limit: { type: "number", description: "En fazla kayıt (varsayılan 50, en çok 500)" },
+        limit: { type: "number", description: "Max rows (default 50, max 500)" },
       },
     },
     run: async (companyId, a) => {
@@ -99,11 +99,11 @@ const TOOLS: Tool[] = [
   },
   {
     name: "get_sale",
-    description: "Tek bir satışın detayı: ürün satırları, birim maliyet, iadeler, kargo ve ödeme kayıtları.",
-    inputSchema: { type: "object", properties: { orderNumber: { type: "string", description: "Sipariş no, ör. #1001" } }, required: ["orderNumber"] },
+    description: "One sale in detail: line items, unit cost, returns, shipping and payment records.",
+    inputSchema: { type: "object", properties: { orderNumber: { type: "string", description: "Order no., e.g. #1001" } }, required: ["orderNumber"] },
     run: async (companyId, a) => {
       const no = s(a.orderNumber);
-      if (!no) return { error: "orderNumber gerekli" };
+      if (!no) return { error: "orderNumber is required" };
       const sale = await db.sale.findFirst({
         where: { companyId, OR: [{ orderNumber: no }, { orderNumber: no.startsWith("#") ? no : `#${no}` }] },
         include: {
@@ -112,18 +112,18 @@ const TOOLS: Tool[] = [
           payments: { select: { provider: true, amountNok: true, feeNok: true, occurredAt: true } },
         },
       });
-      if (!sale) return { error: `Satış bulunamadı: ${no}` };
+      if (!sale) return { error: `Sale not found: ${no}` };
       return { ...sale, raw: undefined, overrides: undefined, companyId: undefined };
     },
   },
   {
     name: "stock",
-    description: "Stok durumu: SKU, ürün, beden, renk, adet, birim maliyet ve stok değeri. lowOnly ile sadece azalanlar.",
+    description: "Stock: SKU, product, size, color, quantity, unit cost and stock value. lowOnly returns only items at or below their threshold.",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Ürün adı veya SKU içinde arama" },
-        lowOnly: { type: "boolean", description: "Sadece eşik altındaki (veya 0) stoklar" },
+        query: { type: "string", description: "Search in product name or SKU" },
+        lowOnly: { type: "boolean", description: "Only items at or below the low stock threshold" },
       },
     },
     run: async (companyId, a) => {
@@ -142,7 +142,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: "purchases",
-    description: "Satın alma siparişleri: tedarikçi, durum, tarih, kur, kargo, gümrük, ithalat MVA ve kalemler.",
+    description: "Purchase orders: supplier, status, date, FX rate, shipping, customs, import VAT and items.",
     inputSchema: {
       type: "object",
       properties: { status: { type: "string", description: "DRAFT, ORDERED, RECEIVED, CANCELLED vb." }, limit: { type: "number" } },
@@ -161,25 +161,25 @@ const TOOLS: Tool[] = [
   },
   {
     name: "mva_summary",
-    description: "İki aylık MVA dönemi özeti (skattemelding): satış MVA'sı, ithalat MVA'sı, kargo indirimi ve ödenecek net MVA.",
+    description: "Two-month Norwegian VAT term (MVA-melding): output VAT, import VAT, shipping input VAT and net VAT payable.",
     inputSchema: {
       type: "object",
       properties: {
         year: { type: "number" },
-        termin: { type: "number", description: "1 = Oca-Şub, 2 = Mar-Nis, 3 = May-Haz, 4 = Tem-Ağu, 5 = Eyl-Eki, 6 = Kas-Ara" },
+        termin: { type: "number", description: "1 = Jan-Feb, 2 = Mar-Apr, 3 = May-Jun, 4 = Jul-Aug, 5 = Sep-Oct, 6 = Nov-Dec" },
       },
       required: ["termin"],
     },
     run: async (companyId, a) => {
       const termin = n(a.termin);
-      if (!termin || termin < 1 || termin > 6) return { error: "termin 1-6 olmalı" };
+      if (!termin || termin < 1 || termin > 6) return { error: "termin must be 1-6" };
       return terminSummary(companyId, n(a.year) ?? osloYear(), termin);
     },
   },
   {
     name: "customer_stats",
-    description: "Müşteri ve konum istatistikleri: şehir, fylke, ülke, kanal, yeni/tekrar müşteri, sepet ortalaması, en çok satan ürünler.",
-    inputSchema: { type: "object", properties: { days: { type: "number", description: "Son kaç gün (boşsa tümü)" } } },
+    description: "Customer and location stats: city, region (fylke), country, channel, new vs repeat customers, average order, best sellers.",
+    inputSchema: { type: "object", properties: { days: { type: "number", description: "Last N days (empty = all time)" } } },
     run: async (companyId, a) => {
       const days = n(a.days);
       return salesStats(companyId, days ? new Date(Date.now() - days * 86400_000) : undefined);
@@ -207,7 +207,7 @@ export async function handleRpc(companyId: string, msg: RpcReq) {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "ekip", version: "1.0.0" },
         instructions:
-          "EKIP: Norveçli giyim markasının stok, satın alma, satış, kâr ve MVA verileri. Tüm tutarlar NOK. Kâr, MVA hariç net gelirden ürün maliyeti (landed cost), kargo ve ödeme ücreti düşülerek hesaplanır. Salt okunur.",
+          "EKIP: stock, purchasing, sales, profit and VAT data for a Norwegian clothing brand. All amounts are NOK. Profit = net revenue excl. VAT minus product cost (landed cost), shipping paid and payment fees. Read-only.",
       });
     case "ping":
       return ok(msg.id, {});
@@ -215,16 +215,16 @@ export async function handleRpc(companyId: string, msg: RpcReq) {
       return ok(msg.id, { tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
     case "tools/call": {
       const tool = TOOLS.find((t) => t.name === msg.params?.name);
-      if (!tool) return fail(msg.id, -32602, `Bilinmeyen araç: ${msg.params?.name}`);
+      if (!tool) return fail(msg.id, -32602, `Unknown tool: ${msg.params?.name}`);
       try {
         const result = await tool.run(companyId, msg.params?.arguments ?? {});
         return ok(msg.id, { content: [{ type: "text", text: JSON.stringify(result) }] });
       } catch (e) {
-        return ok(msg.id, { content: [{ type: "text", text: `Hata: ${e instanceof Error ? e.message : String(e)}` }], isError: true });
+        return ok(msg.id, { content: [{ type: "text", text: `Error: ${e instanceof Error ? e.message : String(e)}` }], isError: true });
       }
     }
     default:
-      return fail(msg.id, -32601, `Desteklenmeyen metot: ${msg.method}`);
+      return fail(msg.id, -32601, `Unsupported method: ${msg.method}`);
   }
 }
 

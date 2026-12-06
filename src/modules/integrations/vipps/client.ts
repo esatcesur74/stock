@@ -29,7 +29,7 @@ async function token(cfg: VippsConfig): Promise<string> {
     },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Vipps token alınamadı (${res.status})`);
+  if (!res.ok) throw new Error(`Could not get Vipps token (${res.status})`);
   const json = (await res.json()) as { access_token: string; expires_in: string | number };
   cached = { key, token: json.access_token, expires: Date.now() + Number(json.expires_in ?? 3600) * 1000 };
   return json.access_token;

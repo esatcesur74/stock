@@ -70,10 +70,10 @@ const REQUIRED = ["Type", "Amount", "PSP reference"];
  */
 export async function importVippsCsv(companyId: string, profileId: string, text: string) {
   const rows = parseCsv(text);
-  if (rows.length < 2) throw new Error("Dosya boş");
+  if (rows.length < 2) throw new Error("The file is empty");
   const header = rows[0].map((h) => h.trim());
   const missing = REQUIRED.filter((h) => !header.includes(h));
-  if (missing.length) throw new Error(`Bu bir Vipps settlement raporu değil (eksik sütun: ${missing.join(", ")})`);
+  if (missing.length) throw new Error(`This is not a Vipps settlement report (missing column: ${missing.join(", ")})`);
   const col = (r: string[], name: string) => {
     const i = header.indexOf(name);
     return i >= 0 ? (r[i] ?? "").trim() : "";

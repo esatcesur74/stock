@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { db } from "@/lib/db";
 import { getContext } from "@/lib/auth";
 import { formatNok } from "@/lib/money";
-import { Empty, PageHeader, TableWrap } from "@/components/ui";
+import { Empty, PageHeader, PRODUCT_TABS, TableWrap, Tabs } from "@/components/ui";
 import { Submit } from "@/components/submit";
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ drop?: string; q?: string; archived?: string }> }) {
@@ -30,12 +30,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         title={t.products.title}
         actions={
           <Link href="/products/new" className="btn">
-            {t.products.new}
+            + {t.products.new}
           </Link>
         }
       />
+      <Tabs items={PRODUCT_TABS} active="/products" />
       <form className="flex flex-wrap gap-2">
-        <input className="input max-w-xs" name="q" placeholder={`${t.common.search} (ad / SKU)`} defaultValue={sp.q} />
+        <input className="input max-w-xs" name="q" placeholder={`${t.common.search} (name / SKU)`} defaultValue={sp.q} />
         <select className="input max-w-xs" name="drop" defaultValue={sp.drop ?? ""}>
           <option value="">{t.common.all}</option>
           <option value="none">{t.drops.none}</option>
@@ -46,7 +47,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           ))}
         </select>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="archived" value="1" defaultChecked={sp.archived === "1"} /> Kaldırılanlar / sample
+          <input type="checkbox" name="archived" value="1" defaultChecked={sp.archived === "1"} /> Archived / samples
         </label>
         <Submit className="btn-secondary">{t.common.search}</Submit>
       </form>
@@ -81,7 +82,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                         )}
                         <span>
                           <span className="font-medium">{p.name}</span>
-                          {p.sampleOnly && <span className="badge ml-1 bg-neutral-100">sadece sample</span>}
+                          {p.sampleOnly && <span className="badge ml-1 bg-neutral-100">sample only</span>}
                           {p.category && <span className="block text-xs text-neutral-500">{p.category}</span>}
                         </span>
                       </Link>

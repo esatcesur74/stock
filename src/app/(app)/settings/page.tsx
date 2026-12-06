@@ -105,9 +105,9 @@ async function syncProducts(fd: FormData) {
   let msg: string;
   try {
     const r = await syncShopifyProducts(ctx.companyId, ctx.userId, fd.get("importMissing") === "on");
-    msg = `Shopify: ${r.total} varyant, ${r.matched} eşleşti, ${r.created} oluşturuldu, ${r.skipped} atlandı.`;
+    msg = `Shopify: ${r.total} variants, ${r.matched} matched, ${r.created} created, ${r.skipped} skipped.`;
   } catch (e) {
-    msg = `Hata: ${e instanceof Error ? e.message : String(e)}`;
+    msg = `Error: ${e instanceof Error ? e.message : String(e)}`;
   }
   redirect(`/settings?msg=${encodeURIComponent(msg)}`);
 }
@@ -119,9 +119,9 @@ async function importOrders(fd: FormData) {
   try {
     const since = date(fd, "since") ?? undefined;
     const r = await importShopifyOrders(ctx.companyId, ctx.userId, { since, deductStock: fd.get("deductStock") === "on" });
-    msg = `Shopify siparişleri: ${r.added} yeni, ${r.updated} güncellendi${r.failed ? `, ${r.failed} hata` : ""}.`;
+    msg = `Shopify orders: ${r.added} new, ${r.updated} updated${r.failed ? `, ${r.failed} failed` : ""}.`;
   } catch (e) {
-    msg = `Hata: ${e instanceof Error ? e.message : String(e)}`;
+    msg = `Error: ${e instanceof Error ? e.message : String(e)}`;
   }
   redirect(`/settings?msg=${encodeURIComponent(msg)}`);
 }
@@ -131,12 +131,12 @@ async function registerWebhooks() {
   const ctx = await requireRole("ADMIN");
   const base = process.env.APP_URL;
   let msg: string;
-  if (!base) msg = "APP_URL tanımlı değil (.env).";
+  if (!base) msg = "APP_URL is not set (.env).";
   else {
     try {
       msg = (await registerShopifyWebhooks(ctx.companyId, `${base.replace(/\/$/, "")}/api/webhooks/shopify`)).join(" · ");
     } catch (e) {
-      msg = `Hata: ${e instanceof Error ? e.message : String(e)}`;
+      msg = `Error: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
   redirect(`/settings?msg=${encodeURIComponent(msg)}`);
@@ -147,7 +147,7 @@ async function newMcpToken() {
   const ctx = await requireRole("OWNER");
   await rotateMcpToken(ctx.companyId);
   await db.$transaction((tx) => logAudit(tx, { companyId: ctx.companyId, profileId: ctx.userId, entity: "Integration", entityId: "MCP", action: "UPDATE", after: { rotated: true } }));
-  redirect(`/settings?msg=${encodeURIComponent("Yeni AI anahtarı oluşturuldu. Eski adres artık çalışmaz.")}#ai`);
+  redirect(`/settings?msg=${encodeURIComponent("New Claude key created. The old address no longer works.")}#ai`);
 }
 
 async function disableMcp() {
@@ -155,7 +155,7 @@ async function disableMcp() {
   const ctx = await requireRole("OWNER");
   await db.integration.updateMany({ where: { companyId: ctx.companyId, provider: "MCP" }, data: { active: false } });
   await db.$transaction((tx) => logAudit(tx, { companyId: ctx.companyId, profileId: ctx.userId, entity: "Integration", entityId: "MCP", action: "UPDATE", after: { active: false } }));
-  redirect(`/settings?msg=${encodeURIComponent("AI bağlantısı kapatıldı.")}#ai`);
+  redirect(`/settings?msg=${encodeURIComponent("Claude connection turned off.")}#ai`);
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
@@ -201,6 +201,42 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </form>
       </section>
 
+      {isOwner && (
+        <section className="space-y-2" id="ai">
+          <h2 className="font-semibold">
+            Claude connection (MCP) {mcpUrl && <span className="badge bg-green-100 text-green-800">On</span>}
+          </h2>
+          <div className="card space-y-3">
+            <p className="text-xs text-neutral-500">
+              With this address Claude can read your profit, sales, stock, purchasing, VAT and customer stats. It can only read, never change anything. Treat the address like a password: don’t share it. If it leaks, create a new key.
+            </p>
+            {mcpUrl && (
+              <>
+                <label className="block">
+                  <span className="label">MCP address</span>
+                  <input className="input font-mono text-xs" readOnly value={mcpUrl} />
+                </label>
+                <p className="text-xs text-neutral-500">
+                  claude.ai: Settings → Connectors → Add custom connector → paste this address. Claude Code:{" "}
+                  <code className="rounded bg-neutral-100 px-1">claude mcp add --transport http ekip &lt;address&gt;</code>
+                </p>
+              </>
+            )}
+            <div className="flex gap-2">
+              <form action={newMcpToken}>
+                <Submit className="btn-secondary">{mcpUrl ? "Create new key" : "Turn on Claude connection"}</Submit>
+              </form>
+              {mcpUrl && (
+                <form action={disableMcp}>
+                  <Submit className="btn-secondary">Turn off</Submit>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+
       {isAdmin && (
         <section className="space-y-2">
           <h2 className="font-semibold">
@@ -210,7 +246,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <Field label={s.shopify.shop} name="shop" defaultValue={shopify?.shop} required />
             <Field label={s.shopify.apiVersion} name="apiVersion" defaultValue={shopify?.apiVersion ?? DEFAULT_API_VERSION} />
             <Field label={`${s.shopify.token} (shpat_…)`} name="accessToken" type="password" placeholder={shopify?.accessToken ? "••••••" : ""} hint={s.shopify.keepSecret} />
-            <Field label="Client ID (Dev Dashboard uygulaması)" name="clientId" defaultValue={shopify?.clientId} />
+            <Field label="Client ID (Dev Dashboard app)" name="clientId" defaultValue={shopify?.clientId} />
             <Field label={s.shopify.secret} name="apiSecret" type="password" placeholder={shopify?.apiSecret ? "••••••" : ""} hint={s.shopify.keepSecret} />
             <div className="grid grid-cols-2 gap-3">
               <Field label={s.shopify.feePct} name="feePct" type="number" defaultValue={shopify?.feePct ?? ""} />
@@ -232,19 +268,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <Submit className="btn-secondary">{s.shopify.sync}</Submit>
               </form>
               <form action={registerWebhooks}>
-                <Submit className="btn-secondary">{"Webhook'ları kaydet"}</Submit>
+                <Submit className="btn-secondary">Register webhooks</Submit>
               </form>
               <form action={importOrders} className="flex w-full flex-wrap items-center gap-3 border-t pt-3">
                 <label className="flex items-center gap-2 text-sm">
-                  Şu tarihten beri <input className="input w-40" type="date" name="since" />
+                  Since <input className="input w-40" type="date" name="since" />
                 </label>
-                <label className="flex items-center gap-2 text-sm" title="Stok sayımın bu siparişlerden sonra yapıldıysa kapalı bırak">
-                  <input type="checkbox" name="deductStock" /> Stoktan düş
+                <label className="flex items-center gap-2 text-sm" title="Leave off if you counted stock after these orders">
+                  <input type="checkbox" name="deductStock" /> Deduct from stock
                 </label>
-                <Submit className="btn-secondary">Geçmiş siparişleri içe aktar</Submit>
-                <span className="text-xs text-neutral-500">Tarih boşsa tüm siparişler. Kayıtlı siparişler kopyalanmaz, güncellenir.</span>
+                <Submit className="btn-secondary">Import past orders</Submit>
+                <span className="text-xs text-neutral-500">Empty date = all orders. Existing orders are updated, not duplicated.</span>
               </form>
-              {integ.lastSyncAt && <span className="text-xs text-neutral-500">Son eşleştirme: {integ.lastSyncAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}</span>}
+              {integ.lastSyncAt && <span className="text-xs text-neutral-500">Last match: {integ.lastSyncAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}</span>}
             </div>
           )}
           {events.length > 0 && (
@@ -254,7 +290,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   <tr>
                     <th>{t.common.date}</th>
                     <th>Topic</th>
-                    <th>Durum</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -279,55 +315,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </h2>
           <form action={saveVipps} className="card grid gap-3 sm:grid-cols-2">
             <p className="text-xs text-neutral-500 sm:col-span-2">
-              Anahtarlar: portal.vippsmobilepay.com → Utvikler (For developers) → API keys. Report API erişimi aynı anahtarlarla çalışır.
+              Only needed with a Vipps online product (Payment Integration). With just a Vipps number, upload the settlement report under Sales → Vipps payments instead. Keys: portal.vippsmobilepay.com → For developers → API keys.
             </p>
             <Field label="Merchant Serial Number (MSN)" name="msn" defaultValue={vipps?.msn} required />
-            <Field label="Vippsnummer (pop-up/QR, varsa)" name="vippsNumber" defaultValue={vipps?.vippsNumber} />
+            <Field label="Vipps number (pop-up/QR, if any)" name="vippsNumber" defaultValue={vipps?.vippsNumber} />
             <Field label="client_id" name="clientId" defaultValue={vipps?.clientId} />
             <Field label="client_secret" name="clientSecret" type="password" placeholder={vipps?.clientSecret ? "••••••" : ""} hint={s.shopify.keepSecret} />
             <Field label="Ocp-Apim-Subscription-Key" name="subscriptionKey" type="password" placeholder={vipps?.subscriptionKey ? "••••••" : ""} hint={s.shopify.keepSecret} />
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="testMode" defaultChecked={vipps?.testMode} /> Test ortamı (apitest.vipps.no)
+              <input type="checkbox" name="testMode" defaultChecked={vipps?.testMode} /> Test environment (apitest.vipps.no)
             </label>
             <div className="sm:col-span-2">
               <Submit className="btn">{t.common.save}</Submit>
             </div>
           </form>
-        </section>
-      )}
-
-      {isOwner && (
-        <section className="space-y-2" id="ai">
-          <h2 className="font-semibold">
-            AI bağlantısı (MCP) {mcpUrl && <span className="badge bg-green-100 text-green-800">Açık</span>}
-          </h2>
-          <div className="card space-y-3">
-            <p className="text-xs text-neutral-500">
-              Claude bu adresle kâr, satış, stok, satın alma, MVA ve müşteri istatistiklerini okuyabilir. Sadece okur, hiçbir şeyi değiştiremez. Adres bir şifre gibidir: kimseyle paylaşma. Sızdığını düşünürsen yenile.
-            </p>
-            {mcpUrl && (
-              <>
-                <label className="block">
-                  <span className="label">MCP adresi</span>
-                  <input className="input font-mono text-xs" readOnly value={mcpUrl} />
-                </label>
-                <p className="text-xs text-neutral-500">
-                  claude.ai: Ayarlar → Connectors → Add custom connector → bu adresi yapıştır. Claude Code:{" "}
-                  <code className="rounded bg-neutral-100 px-1">claude mcp add --transport http ekip &lt;adres&gt;</code>
-                </p>
-              </>
-            )}
-            <div className="flex gap-2">
-              <form action={newMcpToken}>
-                <Submit className="btn-secondary">{mcpUrl ? "Anahtarı yenile" : "AI bağlantısını aç"}</Submit>
-              </form>
-              {mcpUrl && (
-                <form action={disableMcp}>
-                  <Submit className="btn-secondary">Kapat</Submit>
-                </form>
-              )}
-            </div>
-          </div>
         </section>
       )}
 

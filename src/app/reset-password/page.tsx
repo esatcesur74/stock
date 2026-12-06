@@ -6,8 +6,8 @@ import { Submit } from "@/components/submit";
 async function save(fd: FormData) {
   "use server";
   const password = String(fd.get("password") ?? "");
-  if (password.length < 8) redirect(`/reset-password?error=${encodeURIComponent("Şifre en az 8 karakter olmalı.")}`);
-  if (password !== String(fd.get("password2") ?? "")) redirect(`/reset-password?error=${encodeURIComponent("Şifreler aynı değil.")}`);
+  if (password.length < 8) redirect(`/reset-password?error=${encodeURIComponent("Password must be at least 8 characters.")}`);
+  if (password !== String(fd.get("password2") ?? "")) redirect(`/reset-password?error=${encodeURIComponent("Passwords don't match.")}`);
   const supabase = await createSupabaseServer();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect(`/reset-password?error=${encodeURIComponent(error.message)}`);

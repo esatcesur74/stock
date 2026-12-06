@@ -7,7 +7,7 @@ import { date, isoDate, str } from "@/lib/form";
 import { d, formatNok, parseAmount } from "@/lib/money";
 import { exMva } from "@/modules/mva/mva";
 import { addShipping, deleteShipping, findSaleByRef, linkShipping } from "@/modules/shipping/service";
-import { Empty, PageHeader, Stat, TableWrap } from "@/components/ui";
+import { Empty, PageHeader, SALES_TABS, Stat, TableWrap, Tabs } from "@/components/ui";
 import { Flash, Submit } from "@/components/submit";
 
 function today() {
@@ -18,7 +18,7 @@ async function add(fd: FormData) {
   "use server";
   const ctx = await requireRole("STAFF");
   const amount = parseAmount(fd.get("amount"));
-  if (!amount) redirect(`/shipping?msg=${encodeURIComponent("Tutar gir.")}`);
+  if (!amount) redirect(`/shipping?msg=${encodeURIComponent("Enter an amount.")}`);
   const ref = str(fd, "ref");
   const saleId = ref ? await findSaleByRef(ctx.companyId, ref) : null;
   await addShipping(ctx.companyId, ctx.userId, {
@@ -29,7 +29,7 @@ async function add(fd: FormData) {
     inclMva: fd.get("inclMva") === "on",
     date: date(fd, "date") ?? today(),
   });
-  const msg = ref && !saleId ? `"${ref}" ile satış bulunamadı, kayıt eşleşmeden eklendi.` : "Kargo eklendi.";
+  const msg = ref && !saleId ? `No sale found for "${ref}", saved without a link.` : "Shipping cost added.";
   redirect(`/shipping?msg=${encodeURIComponent(msg)}`);
 }
 
@@ -38,7 +38,7 @@ async function relink(fd: FormData) {
   const ctx = await requireRole("STAFF");
   const ref = str(fd, "ref");
   const saleId = ref ? await findSaleByRef(ctx.companyId, ref) : null;
-  if (ref && !saleId) redirect(`/shipping?msg=${encodeURIComponent(`"${ref}" ile satış bulunamadı.`)}`);
+  if (ref && !saleId) redirect(`/shipping?msg=${encodeURIComponent(`No sale found for "${ref}".`)}`);
   await linkShipping(ctx.companyId, ctx.userId, str(fd, "id")!, saleId);
   revalidatePath("/shipping");
 }
@@ -66,7 +66,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
     take: 100,
   });
 
-  // Müşteriden alınan (MVA hariç) ile ödenen kargo: kargo kaydı olan satışlarda
+  // Shipping charged (excl. VAT) vs paid, for sales that have shipping costs
   const year = today().getUTCFullYear();
   const shipped = await db.sale.findMany({
     where: { companyId: ctx.companyId, soldAt: { gte: new Date(Date.UTC(year, 0, 1)) }, shippingCosts: { some: {} } },
@@ -79,19 +79,20 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Kargo" />
+      <PageHeader title="Sales" />
+      <Tabs items={SALES_TABS} active="/shipping" />
       <Flash message={sp.msg} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label={`Müşteriden alınan ${year} (MVA hariç)`} value={formatNok(charged)} />
-        <Stat label={`Ödenen ${year}`} value={formatNok(paid)} />
-        <Stat label="Fark" value={formatNok(charged.minus(paid))} tone={charged.lt(paid) ? "neg" : "pos"} />
-        <Stat label="Satışa bağlı olmayan" value={unlinked} tone={unlinked ? "neg" : undefined} />
+        <Stat label={`Charged ${year} (excl. VAT)`} value={formatNok(charged)} />
+        <Stat label={`Paid ${year}`} value={formatNok(paid)} />
+        <Stat label="Result" value={formatNok(charged.minus(paid))} tone={charged.lt(paid) ? "neg" : "pos"} />
+        <Stat label="Not linked to a sale" value={unlinked} tone={unlinked ? "neg" : undefined} />
       </div>
 
       <form action={add} className="card grid gap-3 sm:grid-cols-6">
         <label className="block sm:col-span-2">
-          <span className="label">Sipariş no / sendingsnummer</span>
+          <span className="label">Order no. / tracking no.</span>
           <input className="input" name="ref" list="orders" placeholder="#1001" />
           <datalist id="orders">
             {recent.map((r) => (
@@ -100,11 +101,11 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
           </datalist>
         </label>
         <label className="block">
-          <span className="label">Sendingsnummer</span>
+          <span className="label">Tracking no.</span>
           <input className="input" name="trackingNo" />
         </label>
         <label className="block">
-          <span className="label">Taşıyıcı</span>
+          <span className="label">Carrier</span>
           <input className="input" name="carrier" list="carriers" placeholder="Bring" />
           <datalist id="carriers">
             {["Bring", "PostNord", "Helthjem", "Porterbuddy", "Instabox", "UPS"].map((c) => (
@@ -113,39 +114,39 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
           </datalist>
         </label>
         <label className="block">
-          <span className="label">Tutar (NOK)</span>
+          <span className="label">Amount (NOK)</span>
           <input className="input" name="amount" inputMode="decimal" required />
         </label>
         <label className="block">
-          <span className="label">Tarih</span>
+          <span className="label">Date</span>
           <input className="input" type="date" name="date" defaultValue={isoDate(today())} />
         </label>
         <label className="flex items-center gap-2 text-sm sm:col-span-4">
-          <input type="checkbox" name="inclMva" defaultChecked /> Tutar MVA dahil (MVA kaydından sonra kâra MVA hariç tutar yazılır)
+          <input type="checkbox" name="inclMva" defaultChecked /> Amount includes VAT (after VAT registration, profit uses the amount excl. VAT)
         </label>
         <div className="sm:col-span-2 sm:text-right">
-          <Submit className="btn">Kargo ekle</Submit>
+          <Submit className="btn">Add shipping cost</Submit>
         </div>
       </form>
 
-      <div className="flex gap-2 text-sm">
-        <Link href="/shipping" className={`rounded px-2 py-1 ${!sp.open ? "bg-neutral-900 text-white" : "bg-white"}`}>Tümü</Link>
-        <Link href="/shipping?open=1" className={`rounded px-2 py-1 ${sp.open ? "bg-neutral-900 text-white" : "bg-white"}`}>Bağlı olmayanlar</Link>
+      <div className="inline-flex gap-1 rounded-full border border-neutral-100 bg-white p-1">
+        <Link href="/shipping" className={`tab ${!sp.open ? "tab-on" : ""}`}>All</Link>
+        <Link href="/shipping?open=1" className={`tab ${sp.open ? "tab-on" : ""}`}>Not linked</Link>
       </div>
 
       {costs.length === 0 ? (
-        <Empty>Kargo kaydı yok.</Empty>
+        <Empty>No shipping costs yet.</Empty>
       ) : (
         <TableWrap>
           <table className="table min-w-[800px]">
             <thead>
               <tr>
-                <th>Tarih</th>
-                <th>Taşıyıcı</th>
-                <th>Sendingsnummer</th>
-                <th className="num">Ödenen (fatura)</th>
-                <th className="num">Kâra giren</th>
-                <th>Satış</th>
+                <th>Date</th>
+                <th>Carrier</th>
+                <th>Tracking no.</th>
+                <th className="num">Paid (invoice)</th>
+                <th className="num">In profit</th>
+                <th>Sale</th>
                 <th></th>
               </tr>
             </thead>
@@ -160,17 +161,17 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
                   <td>
                     <form action={relink} className="flex gap-1">
                       <input type="hidden" name="id" value={c.id} />
-                      <input className="input w-28" name="ref" list="orders" defaultValue={c.sale?.orderNumber ?? ""} placeholder="sipariş no" />
-                      <Submit className="btn-secondary">Bağla</Submit>
+                      <input className="input w-28" name="ref" list="orders" defaultValue={c.sale?.orderNumber ?? ""} placeholder="order no." />
+                      <Submit className="btn-secondary">Link</Submit>
                       {c.sale && (
-                        <Link href={`/sales/${c.sale.id}`} className="self-center text-xs underline">aç</Link>
+                        <Link href={`/sales/${c.sale.id}`} className="self-center text-xs underline">open</Link>
                       )}
                     </form>
                   </td>
                   <td>
                     <form action={remove}>
                       <input type="hidden" name="id" value={c.id} />
-                      <Submit className="text-xs text-red-700 hover:underline">Sil</Submit>
+                      <Submit className="text-xs text-red-700 hover:underline">Delete</Submit>
                     </form>
                   </td>
                 </tr>
@@ -180,7 +181,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
         </TableWrap>
       )}
       <p className="text-xs text-neutral-500">
-        Bir siparişe birden fazla kargo (ör. iade gönderisi) eklenebilir; satıştaki “ödenen kargo” bunların toplamıdır. Satış sayfasında elle değiştirirsen o değer korunur.
+        An order can have several shipping costs (e.g. a return). The sale’s “shipping paid” is their total. If you change it by hand on the sale page, your value is kept.
       </p>
     </div>
   );

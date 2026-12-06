@@ -67,9 +67,9 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label={p.goods} value={formatNok(calc.goodsTotalNok)} />
         <Stat label={`${p.shipping} + ${p.customs} + ${p.other}`} value={formatNok(calc.extraTotalNok)} />
-        <Stat label={p.landedTotal} value={formatNok(calc.landedTotalNok)} sub={`${p.importMva}: ${formatNok(order.importMvaNok)} (ayrı)`} />
+        <Stat label={p.landedTotal} value={formatNok(calc.landedTotalNok)} sub={`${p.importMva}: ${formatNok(order.importMvaNok)} (separate)`} />
         <Stat
-          label={`${p.estimate} vs gerçek`}
+          label={`${p.estimate} vs actual`}
           value={estQty ? formatNok(calc.landedTotalNok.minus(estTotal)) : t.common.none}
           sub={estQty ? `${p.estimate}: ${formatNok(estTotal)}` : undefined}
           tone={estQty ? (calc.landedTotalNok.gt(estTotal) ? "neg" : "pos") : undefined}
@@ -125,7 +125,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                           name="landedOverride"
                           defaultValue={i.landedOverridden ? dv(i.landedUnitCostNok) : ""}
                           placeholder={formatNum(r.landedUnitCostNok)}
-                          title="Boş bırakırsan otomatik hesaplanır"
+                          title="Leave empty to calculate automatically"
                           inputMode="decimal"
                           disabled={received}
                         />
@@ -166,7 +166,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                   <form action={saveItem} className="grid grid-cols-[2.2fr_.6fr_.8fr_.7fr_1.5fr_auto] items-center gap-2 p-2">
                     <input type="hidden" name="orderId" value={order.id} />
                     <select className="input" name="variantId" required>
-                      <option value="">— varyant seç —</option>
+                      <option value="">— choose variant —</option>
                       {variants.map((v) => (
                         <option key={v.id} value={v.id}>
                           {variantLabel(v)}
@@ -175,7 +175,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                     </select>
                     <input className="input" name="quantity" placeholder={p.quantity} inputMode="numeric" required />
                     <input className="input" name="unitPriceUsd" placeholder="USD" inputMode="decimal" required />
-                    <input className="input" name="unitWeightKg" placeholder="kg (boş: varyant)" inputMode="decimal" />
+                    <input className="input" name="unitWeightKg" placeholder="kg (empty: variant)" inputMode="decimal" />
                     <input className="input" name="description" placeholder={t.common.notes} />
                     <Submit className="btn">{t.common.add}</Submit>
                   </form>

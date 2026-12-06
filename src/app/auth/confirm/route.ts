@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     ? await supabase.auth.exchangeCodeForSession(code)
     : token_hash && type
       ? await supabase.auth.verifyOtp({ type, token_hash })
-      : { error: new Error("Link geçersiz") };
-  if (error) return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("Link geçersiz veya süresi dolmuş.")}`, origin));
+      : { error: new Error("Invalid link") };
+  if (error) return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("The link is invalid or has expired.")}`, origin));
   return NextResponse.redirect(new URL(next, origin));
 }

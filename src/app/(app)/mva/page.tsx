@@ -5,9 +5,10 @@ import { formatNok } from "@/lib/money";
 import { mvaTermin } from "@/modules/mva/mva";
 import { terminSummary } from "@/modules/mva/summary";
 import { PageHeader, Stat, TableWrap } from "@/components/ui";
+import { AskClaude } from "@/components/ask-claude";
 
-const TERMIN_LABEL = ["", "Oca–Şub", "Mar–Nis", "May–Haz", "Tem–Ağu", "Eyl–Eki", "Kas–Ara"];
-// Skatteetaten son günleri: terminin bitişinden sonraki ikinci ayın 10'u; Mayıs–Haziran için 31 Ağustos
+const TERMIN_LABEL = ["", "Jan–Feb", "Mar–Apr", "May–Jun", "Jul–Aug", "Sep–Oct", "Nov–Dec"];
+// Skatteetaten deadlines: the 10th of the second month after the term; 31 August for May–June
 const DUE = ["", "10.04", "10.06", "31.08", "10.10", "10.12", "10.02"];
 
 function now() {
@@ -28,28 +29,30 @@ export default async function MvaPage({ searchParams }: { searchParams: Promise<
   return (
     <div className="space-y-4">
       <PageHeader
-        title="MVA termin özeti"
+        title="VAT (MVA)"
+        sub={`Registered: ${reg ? day(reg) : "not set (Settings)"} · rate ${String(ctx.company.mvaRatePct)}%`}
         actions={
-          <div className="flex gap-1 text-sm">
+          <div className="flex flex-wrap gap-2 text-sm">
+            <AskClaude
+              prompt={`Help me check my Norwegian MVA-melding for term ${termin} (${TERMIN_LABEL[termin]}) ${year}: sales base excl. VAT ${formatNok(s.outputBase)}, output VAT ${formatNok(s.outputMva)}, import VAT ${formatNok(s.importMva)}, input VAT on shipping ${formatNok(s.inputMvaShipping)}, net payable ${formatNok(s.netPayable)}, sales before registration/exempt ${formatNok(s.exemptSales)}. Which boxes (poster) do these go in, and is anything missing?`}
+              label="Ask Claude to check"
+            />
             <Link href={`/mva?year=${year - 1}&termin=${termin}`} className="btn-secondary">← {year - 1}</Link>
             <Link href={`/mva?year=${year + 1}&termin=${termin}`} className="btn-secondary">{year + 1} →</Link>
           </div>
         }
       />
-      <p className="text-sm text-neutral-600">
-        MVA kaydı: {reg ? day(reg) : "girilmemiş (Ayarlar)"} · oran %{String(ctx.company.mvaRatePct)}
-      </p>
 
       <TableWrap>
         <table className="table min-w-[700px]">
           <thead>
             <tr>
-              <th>Termin {year}</th>
-              <th className="num">Utgående MVA</th>
-              <th className="num">Innførsels-MVA</th>
-              <th className="num">Inngående (kargo)</th>
-              <th className="num">Ödenecek / iade</th>
-              <th>Son gün</th>
+              <th>Term {year}</th>
+              <th className="num">Output VAT</th>
+              <th className="num">Import VAT</th>
+              <th className="num">Input VAT (shipping)</th>
+              <th className="num">To pay / refund</th>
+              <th>Due</th>
             </tr>
           </thead>
           <tbody>
@@ -72,42 +75,42 @@ export default async function MvaPage({ searchParams }: { searchParams: Promise<
       </TableWrap>
 
       <h2 className="font-semibold">
-        {termin}. termin ({day(s.from)} – {day(new Date(s.to.getTime() - 86400000))})
+        Term {termin} ({day(s.from)} – {day(new Date(s.to.getTime() - 86400000))})
       </h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Satış (MVA hariç, %25)" value={formatNok(s.outputBase)} />
-        <Stat label="Utgående MVA %25" value={formatNok(s.outputMva)} />
-        <Stat label="Innførsels-MVA (indirilebilir)" value={formatNok(s.importMva)} />
+        <Stat label="Sales (excl. VAT, 25%)" value={formatNok(s.outputBase)} />
+        <Stat label="Output VAT 25%" value={formatNok(s.outputMva)} />
+        <Stat label="Import VAT (deductible)" value={formatNok(s.importMva)} />
         <Stat
-          label={s.netPayable.isNeg() ? "Geri alınacak" : "Ödenecek"}
+          label={s.netPayable.isNeg() ? "Refund" : "To pay"}
           value={formatNok(s.netPayable.abs())}
           tone={s.netPayable.isNeg() ? "pos" : undefined}
         />
       </div>
 
       <section className="card space-y-2 text-sm">
-        <h3 className="font-medium">Utgående MVA – kanala göre</h3>
+        <h3 className="font-medium">Output VAT by channel</h3>
         {s.byChannel.length === 0 ? (
-          <p className="text-neutral-500">Bu terminde MVA’lı satış yok.</p>
+          <p className="text-neutral-500">No VAT sales in this term.</p>
         ) : (
           <ul className="space-y-1">
             {s.byChannel.map((c) => (
               <li key={c.channel} className="flex justify-between">
-                <span>{t.channels[c.channel]} ({c.count} satış)</span>
+                <span>{t.channels[c.channel]} ({c.count} sales)</span>
                 <span className="num">{formatNok(c.base)} + {formatNok(c.mva)}</span>
               </li>
             ))}
           </ul>
         )}
         {!s.exemptSales.isZero() && (
-          <p className="text-neutral-500">MVA kaydı öncesi / MVA’sız satışlar: {formatNok(s.exemptSales)} (MVA hesaplanmaz)</p>
+          <p className="text-neutral-500">Sales before registration / without VAT: {formatNok(s.exemptSales)} (no VAT)</p>
         )}
       </section>
 
       <section className="card space-y-2 text-sm">
-        <h3 className="font-medium">Innførsels-MVA – satın almalar</h3>
+        <h3 className="font-medium">Import VAT from purchases</h3>
         {s.importOrders.length === 0 ? (
-          <p className="text-neutral-500">Bu terminde ithalat MVA’sı yok.</p>
+          <p className="text-neutral-500">No import VAT in this term.</p>
         ) : (
           <ul className="space-y-1">
             {s.importOrders.map((o) => (
@@ -121,12 +124,12 @@ export default async function MvaPage({ searchParams }: { searchParams: Promise<
           </ul>
         )}
         <p className="text-xs text-neutral-500">
-          İthalat MVA’sı satın almanın teslim tarihine (yoksa sipariş tarihine) göre termine yazılır. MVA-meldingen’de innførsels-MVA hem hesaplanan hem indirilen olarak beyan edilir; burada net etkisi gösterilir.
+          Import VAT is placed in the term of the purchase’s received date (or order date). In the MVA-melding import VAT is reported both as calculated and deducted; the net effect is shown here.
         </p>
       </section>
 
       <p className="text-xs text-neutral-500">
-        Bu özet beyanı hazırlamak için yardımcıdır; Skatteetaten’e göndermeden önce Altinn’deki MVA-meldingen ile karşılaştır. Satış ücretleri (Vipps/Shopify) MVA’dan muaf finans hizmeti sayıldığı için indirime girmez.
+        This summary helps you prepare the return; compare it with the MVA-melding in Altinn before you submit it to Skatteetaten. Payment fees (Vipps/Shopify) are VAT-exempt financial services, so they are not deducted.
       </p>
     </div>
   );

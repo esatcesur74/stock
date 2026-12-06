@@ -31,7 +31,7 @@ const tokenCache = new Map<string, { token: string; expires: number }>();
 
 async function getAccessToken(cfg: ShopifyConfig): Promise<string> {
   if (cfg.accessToken) return cfg.accessToken;
-  if (!cfg.clientId || !cfg.apiSecret) throw new Error("Shopify access token veya client id/secret gerekli");
+  if (!cfg.clientId || !cfg.apiSecret) throw new Error("Shopify access token or client id/secret required");
   const cached = tokenCache.get(cfg.shop);
   if (cached && cached.expires > Date.now() + 60_000) return cached.token;
   const res = await fetch(`https://${cfg.shop}/admin/oauth/access_token`, {
@@ -39,7 +39,7 @@ async function getAccessToken(cfg: ShopifyConfig): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: cfg.apiSecret }),
   });
-  if (!res.ok) throw new Error(`Shopify token alınamadı (${res.status})`);
+  if (!res.ok) throw new Error(`Could not get Shopify token (${res.status})`);
   const json = (await res.json()) as { access_token: string; expires_in?: number };
   tokenCache.set(cfg.shop, { token: json.access_token, expires: Date.now() + (json.expires_in ?? 3600) * 1000 });
   return json.access_token;
@@ -53,7 +53,7 @@ export async function shopifyGraphql<T>(cfg: ShopifyConfig, query: string, varia
     body: JSON.stringify({ query, variables }),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Shopify API hatası (${res.status})`);
+  if (!res.ok) throw new Error(`Shopify API error (${res.status})`);
   const json = (await res.json()) as { data?: T; errors?: unknown };
   if (json.errors) throw new Error(`Shopify API: ${JSON.stringify(json.errors).slice(0, 300)}`);
   return json.data as T;
@@ -64,7 +64,7 @@ export async function shopifyRestGet<T>(cfg: ShopifyConfig, pathOrUrl: string): 
   const token = await getAccessToken(cfg);
   const url = pathOrUrl.startsWith("https://") ? pathOrUrl : `https://${cfg.shop}/admin/api/${cfg.apiVersion}${pathOrUrl}`;
   const res = await fetch(url, { headers: { "X-Shopify-Access-Token": token }, cache: "no-store" });
-  if (!res.ok) throw new Error(`Shopify API hatası (${res.status})`);
+  if (!res.ok) throw new Error(`Shopify API error (${res.status})`);
   const next = res.headers.get("link")?.match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null;
   return { data: (await res.json()) as T, next };
 }

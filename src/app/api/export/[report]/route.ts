@@ -18,17 +18,17 @@ async function build(report: string, companyId: string, sp: URLSearchParams): Pr
 
   if (report === "drops") {
     const a = await salesAnalytics(companyId, { year, dropId });
-    const head = ["Gelir (net)", "Maliyet", "Ödenen kargo", "Alınan kargo (net)", "Ödeme ücreti", "Kâr", "Marj %", "Adet"];
+    const head = ["Net revenue", "Cost", "Shipping paid", "Shipping charged (net)", "Payment fees", "Profit", "Margin %", "Units"];
     const row = (t: Parameters<typeof margin>[0]): Cell[] => [
       toNum(t.revenue), toNum(t.cost), toNum(t.shippingPaid), toNum(t.shippingCharged), toNum(t.fees), toNum(t.profit), toNum(margin(t)), t.units,
     ];
     return [
       { name: "Drop", columns: ["Drop", ...head], rows: a.byDrop.map((r) => [r.name, ...row(r)]) },
-      { name: "Aylık", columns: ["Ay", ...head], rows: a.byMonth.map((r) => [r.month, ...row(r)]) },
-      { name: "Yıllık", columns: ["Yıl", ...head], rows: a.byYear.map((r) => [r.year, ...row(r)]) },
+      { name: "Monthly", columns: ["Month", ...head], rows: a.byMonth.map((r) => [r.month, ...row(r)]) },
+      { name: "Yearly", columns: ["Year", ...head], rows: a.byYear.map((r) => [r.year, ...row(r)]) },
       {
-        name: "En çok satanlar",
-        columns: ["SKU", "Ürün", "Adet", "Gelir (net)", "Kâr"],
+        name: "Best sellers",
+        columns: ["SKU", "Product", "Units", "Net revenue", "Profit"],
         rows: a.bestSellers.map((b) => [b.sku, b.name, b.units, toNum(b.revenue), toNum(b.profit)]),
       },
     ];
@@ -39,10 +39,10 @@ async function build(report: string, companyId: string, sp: URLSearchParams): Pr
     return [
       {
         name: "Stok",
-        columns: ["SKU", "Ürün", "Renk", "Beden", "Drop", "Stok", "Birim maliyet", "Maliyet kaynağı", "Stok değeri"],
+        columns: ["SKU", "Product", "Color", "Size", "Drop", "Stock", "Unit cost", "Cost source", "Stock value"],
         rows: s.rows.map((r) => [
           r.v.sku, r.v.product.name, r.v.color, r.v.size, r.v.product.drop?.name ?? null, r.v.stockQty, toNum(r.unitCost),
-          r.source === "ACTUAL" ? "Gerçek" : r.source === "ESTIMATE" ? "Tahmini" : "-", toNum(r.value),
+          r.source === "ACTUAL" ? "Actual" : r.source === "ESTIMATE" ? "Estimate" : "-", toNum(r.value),
         ]),
       },
     ];
@@ -52,10 +52,10 @@ async function build(report: string, companyId: string, sp: URLSearchParams): Pr
     const sales = await db.sale.findMany({ where: { companyId }, orderBy: { soldAt: "desc" } });
     return [
       {
-        name: "Satışlar",
-        columns: ["Tarih", "Sipariş", "Kanal", "Durum", "MVA'lı", "Brüt", "Net gelir", "MVA", "Maliyet", "Ödeme ücreti", "Alınan kargo", "Ödenen kargo", "Kâr", "Marj %"],
+        name: "Sales",
+        columns: ["Date", "Order", "Channel", "Status", "VAT applies", "Gross", "Net revenue", "VAT", "Cost", "Payment fee", "Shipping charged", "Shipping paid", "Profit", "Margin %"],
         rows: sales.map((s) => [
-          s.soldAt.toISOString().slice(0, 10), s.orderNumber, s.channel, s.status, s.mvaApplicable ? "Evet" : "Hayır",
+          s.soldAt.toISOString().slice(0, 10), s.orderNumber, s.channel, s.status, s.mvaApplicable ? "Yes" : "No",
           toNum(s.grossTotalNok), toNum(s.netRevenueNok), toNum(s.mvaNok), toNum(s.costTotalNok), toNum(s.paymentFeeNok),
           toNum(s.shippingChargedNok), toNum(s.shippingPaidNok), toNum(s.profitNok), toNum(s.marginPct),
         ]),

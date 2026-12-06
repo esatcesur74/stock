@@ -12,10 +12,11 @@ import { cancelSale, refundItem } from "@/modules/sales/manual";
 import { syncSaleShipping } from "@/modules/shipping/service";
 import { PageHeader, Stat, TableWrap } from "@/components/ui";
 import { Submit } from "@/components/submit";
+import { AskClaude } from "@/components/ask-claude";
 
 const ov = (j: unknown): Overrides => (j && typeof j === "object" ? { ...(j as Overrides) } : {});
 
-/** Formdaki değer kayıtlı değerden farklıysa alanı "elle" olarak işaretler. */
+/** Marks a field as "manual" when the form value differs from the stored one. */
 function applyField(
   fd: FormData,
   formKey: string,
@@ -104,7 +105,16 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="space-y-4">
-      <PageHeader title={`${t.channels[sale.channel]} ${sale.orderNumber ?? ""}`} back="/sales" />
+      <PageHeader
+        title={`${t.channels[sale.channel]} ${sale.orderNumber ?? ""}`}
+        back="/sales"
+        sub={sale.soldAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Oslo" })}
+        actions={
+          <AskClaude
+            prompt={`Explain the profit on this sale and whether the price is healthy. Sale ${sale.orderNumber ?? ""} (${t.channels[sale.channel]}): gross ${formatNok(sale.grossTotalNok)} incl. VAT ${formatNok(sale.mvaNok)}, net revenue ${formatNok(sale.netRevenueNok)}, product cost ${formatNok(sale.costTotalNok)}, shipping charged ${formatNok(sale.shippingChargedNok)}, shipping paid ${formatNok(sale.shippingPaidNok)}, payment fee ${formatNok(sale.paymentFeeNok)}, profit ${formatNok(sale.profitNok)} (${formatPct(sale.marginPct)}). Items: ${sale.items.map((i) => `${i.quantity}× ${i.title} at ${formatNok(i.listPriceNok)}, cost ${formatNok(i.unitCostNok)}`).join("; ")}.`}
+          />
+        }
+      />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label={s.gross} value={formatNok(sale.grossTotalNok)} sub={`${s.mva}: ${formatNok(sale.mvaNok)}`} />
         <Stat label={s.net} value={formatNok(sale.netRevenueNok)} />
@@ -119,12 +129,12 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
             <thead>
               <tr>
                 <th>{t.products.title}</th>
-                <th className="num">Adet</th>
+                <th className="num">Qty</th>
                 <th>{s.listPrice}</th>
                 <th>{s.discount}</th>
                 <th>{s.discountPct}</th>
                 <th>{s.net}</th>
-                <th>{s.cost} / adet</th>
+                <th>{s.cost} / unit</th>
                 <th className="num">{s.profit}</th>
               </tr>
             </thead>
@@ -135,19 +145,19 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
                   <tr key={i.id}>
                     <td>
                       {i.title}
-                      <div className="font-mono text-xs text-neutral-500">{i.variant?.sku ?? i.skuSnapshot ?? "eşleşmedi"}</div>
+                      <div className="font-mono text-xs text-neutral-500">{i.variant?.sku ?? i.skuSnapshot ?? "not matched"}</div>
                     </td>
                     <td className="num">
                       {i.quantity}
-                      {i.refundedQty > 0 && <span className="block text-xs text-red-700">−{i.refundedQty} iade</span>}
+                      {i.refundedQty > 0 && <span className="block text-xs text-red-700">−{i.refundedQty} returned</span>}
                     </td>
                     <td><input className="input w-28" name={`listPriceNok_${i.id}`} defaultValue={dv(i.listPriceNok)} inputMode="decimal" /></td>
                     <td><input className="input w-24" name={`discountNok_${i.id}`} defaultValue={dv(i.discountNok)} inputMode="decimal" />{mark("discountNok", io)}</td>
                     <td><input className="input w-20" name={`discountPct_${i.id}`} defaultValue={dv(i.discountPct)} inputMode="decimal" />{mark("discountPct", io)}</td>
                     <td><input className="input w-28" name={`netNok_${i.id}`} defaultValue={dv(i.netNok)} inputMode="decimal" />{mark("netNok", io)}</td>
                     <td><input className="input w-28" name={`unitCostNok_${i.id}`} defaultValue={dv(i.unitCostNok)} inputMode="decimal" />
-                      {i.costSource === "ESTIMATE" && <span className="block text-xs text-amber-700">tahmini</span>}
-                      {i.costSource === "NONE" && <span className="block text-xs text-red-700">maliyet yok</span>}
+                      {i.costSource === "ESTIMATE" && <span className="block text-xs text-amber-700">estimate</span>}
+                      {i.costSource === "NONE" && <span className="block text-xs text-red-700">no cost</span>}
                     </td>
                     <td className="num">{formatNok(i.profitNok)}</td>
                   </tr>
@@ -171,13 +181,13 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
             <input className="input" name="shippingPaidNok" defaultValue={dv(sale.shippingPaidNok)} inputMode="decimal" />
             {sale.shippingCosts.length > 0 && (
               <span className="mt-1 block text-xs text-neutral-500">
-                Kargo kayıtları: {sale.shippingCosts.map((c) => `${c.trackingNo ?? c.orderRef ?? "—"} ${formatNok(c.amountNok)}`).join(", ")}
+                Shipping costs: {sale.shippingCosts.map((c) => `${c.trackingNo ?? c.orderRef ?? "—"} ${formatNok(c.amountNok)}`).join(", ")}
               </span>
             )}
           </label>
           <label className="block">
-            <span className="label">Sendingsnummer{mark("trackingNo")}</span>
-            <input className="input" name="trackingNo" defaultValue={sale.trackingNo ?? ""} placeholder="birden fazlaysa virgülle" />
+            <span className="label">Tracking no.{mark("trackingNo")}</span>
+            <input className="input" name="trackingNo" defaultValue={sale.trackingNo ?? ""} placeholder="comma separated if several" />
           </label>
           <label className="block">
             <span className="label">{s.profit}{mark("profitNok")}</span>
@@ -187,7 +197,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
             <input type="checkbox" name="mvaApplicable" defaultChecked={sale.mvaApplicable} /> {s.mvaApplicable}
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="reset" /> Elle değişiklikleri sıfırla, otomatiğe dön
+            <input type="checkbox" name="reset" /> Reset manual changes
           </label>
           <label className="block sm:col-span-2">
             <span className="label">{t.common.notes}</span>
@@ -202,7 +212,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
 
       {sale.channel !== "SHOPIFY" && sale.status !== "CANCELLED" && (
         <section className="card space-y-3">
-          <h2 className="font-semibold">İade / iptal</h2>
+          <h2 className="font-semibold">Return / cancel</h2>
           {sale.items
             .filter((i) => i.quantity > i.refundedQty)
             .map((i) => (
@@ -212,22 +222,22 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
                 <span className="min-w-48 flex-1">{i.title}</span>
                 <input className="input w-20" name="qty" defaultValue={i.quantity - i.refundedQty} inputMode="numeric" />
                 <label className="flex items-center gap-1">
-                  <input type="checkbox" name="restock" defaultChecked /> Stoğa geri koy
+                  <input type="checkbox" name="restock" defaultChecked /> Back to stock
                 </label>
-                <Submit className="btn-secondary">İade et</Submit>
+                <Submit className="btn-secondary">Return</Submit>
               </form>
             ))}
           <form action={cancel}>
             <input type="hidden" name="saleId" value={sale.id} />
-            <Submit className="btn-danger">Satışı iptal et (tüm ürünler stoğa döner)</Submit>
+            <Submit className="btn-danger">Cancel sale (all items go back to stock)</Submit>
           </form>
         </section>
       )}
-      {sale.channel === "SHOPIFY" && <p className="text-xs text-neutral-500">{"Shopify iadeleri ve iptalleri Shopify'dan otomatik gelir."}</p>}
+      {sale.channel === "SHOPIFY" && <p className="text-xs text-neutral-500">{"Shopify returns and cancellations come in from Shopify automatically."}</p>}
 
       {logs.length > 0 && (
         <details className="card text-sm">
-          <summary className="cursor-pointer font-medium">Değişiklik logu</summary>
+          <summary className="cursor-pointer font-medium">Change log</summary>
           <ul className="mt-2 space-y-1">
             {logs.map((l) => (
               <li key={l.id} className="text-neutral-600">

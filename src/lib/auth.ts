@@ -56,6 +56,6 @@ export function hasRole(ctx: AppContext, min: Role) {
 /** Server action'larda yetki kontrolü. */
 export async function requireRole(min: Role): Promise<AppContext> {
   const ctx = await getContext();
-  if (!hasRole(ctx, min)) throw new Error("Bu işlem için yetkin yok");
+  if (!hasRole(ctx, min)) throw new Error("You don't have permission for this");
   return ctx;
 }

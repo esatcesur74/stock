@@ -91,7 +91,7 @@ export async function saveItem(fd: FormData) {
       landedOverridden: landedOverride !== null,
       ...(landedOverride !== null ? { landedUnitCostNok: landedOverride } : {}),
     };
-    if (order.status === "RECEIVED") throw new Error("Teslim alınmış siparişin kalemleri değiştirilemez");
+    if (order.status === "RECEIVED") throw new Error("Items of a received order can't be changed");
     if (id) {
       const before = await tx.purchaseItem.findFirstOrThrow({ where: { id, companyId: ctx.companyId } });
       const after = await tx.purchaseItem.update({ where: { id }, data });
@@ -111,7 +111,7 @@ export async function deleteItem(fd: FormData) {
   const orderId = str(fd, "orderId")!;
   await db.$transaction(async (tx) => {
     const before = await tx.purchaseItem.findFirstOrThrow({ where: { id, companyId: ctx.companyId }, include: { purchaseOrder: true } });
-    if (before.purchaseOrder.status === "RECEIVED") throw new Error("Teslim alınmış siparişin kalemleri silinemez");
+    if (before.purchaseOrder.status === "RECEIVED") throw new Error("Items of a received order can't be deleted");
     await tx.purchaseItem.delete({ where: { id } });
     await logAudit(tx, { companyId: ctx.companyId, profileId: ctx.userId, entity: "PurchaseItem", entityId: id, action: "DELETE", before });
     await recomputeLanded(tx, ctx.companyId, orderId);

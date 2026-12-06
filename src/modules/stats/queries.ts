@@ -79,11 +79,11 @@ export async function salesStats(companyId: string, from?: Date) {
 
     const addr = raw?.shipping_address ?? raw?.billing_address ?? null;
     if (s.channel === "SHOPIFY") {
-      add(cities, addr?.city ? titleCase(addr.city) : "Bilinmiyor", gross);
+      add(cities, addr?.city ? titleCase(addr.city) : "Unknown", gross);
       add(regions, raw?.shipping_address?.province ? titleCase(raw.shipping_address.province) : "Bilinmiyor", gross);
       add(countries, addr?.country ?? "Bilinmiyor", gross);
       const ref = raw?.referring_site ? new URL(raw.referring_site, "https://x").hostname.replace(/^www\./, "") : null;
-      add(sources, ref && ref !== "x" ? ref : raw?.source_name === "web" ? "Doğrudan / bilinmiyor" : (raw?.source_name ?? "Bilinmiyor"), gross);
+      add(sources, ref && ref !== "x" ? ref : raw?.source_name === "web" ? "Direct / unknown" : (raw?.source_name ?? "Bilinmiyor"), gross);
     }
 
     const k = customerKey(raw, s.customerName);
@@ -96,7 +96,7 @@ export async function salesStats(companyId: string, from?: Date) {
 
     const oslo = s.soldAt.toLocaleDateString("en-CA", { timeZone: "Europe/Oslo" });
     add(months, oslo.slice(0, 7), gross);
-    add(weekdays, s.soldAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Oslo", weekday: "long" }), gross);
+    add(weekdays, s.soldAt.toLocaleDateString("en-GB", { timeZone: "Europe/Oslo", weekday: "long" }), gross);
   }
 
   const customers = ordersPerCustomer.size;
@@ -157,7 +157,7 @@ async function ql(cfg: NonNullable<Awaited<ReturnType<typeof loadShopifyConfig>>
 /** Shopify ziyaret ve dönüşüm verisi (read_reports izni gerekir). */
 export async function shopifyTraffic(companyId: string, days: number) {
   const cfg = await loadShopifyConfig(companyId);
-  if (!cfg) return { error: "Shopify bağlı değil" } as const;
+  if (!cfg) return { error: "Shopify is not connected" } as const;
   const since = `SINCE -${days}d UNTIL today`;
   try {
     const [totals, bySource, byDevice] = await Promise.all([
@@ -168,6 +168,6 @@ export async function shopifyTraffic(companyId: string, days: number) {
     return { totals: totals[0] ?? {}, bySource, byDevice } as const;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return { error: /access|scope|denied|403/i.test(msg) ? "Shopify uygulamasına read_reports izni eklenmeli." : msg } as const;
+    return { error: /access|scope|denied|403/i.test(msg) ? "Add the read_reports scope to the Shopify app to see traffic." : msg } as const;
   }
 }

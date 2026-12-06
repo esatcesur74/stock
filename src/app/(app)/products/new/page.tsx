@@ -18,11 +18,11 @@ export default async function NewProductPage() {
           name="dropId"
           options={[{ value: "", label: t.drops.none }, ...drops.map((d) => ({ value: d.id, label: d.name }))]}
         />
-        <Field label={t.products.category} name="category" placeholder="Genser, şapka…" />
-        <Field label="SKU ön eki" name="skuBase" placeholder="EKIP-GENSER" />
+        <Field label={t.products.category} name="category" placeholder="Hoodie, cap…" />
+        <Field label="SKU prefix" name="skuBase" placeholder="EKIP-HOODIE" />
         <Field label={t.products.salePrice} name="salePriceNok" type="number" required />
-        <Field label="Bedenler (virgülle)" name="sizes" placeholder="S, M, L, XL" />
-        <Field label="Renkler (virgülle)" name="colors" placeholder="Siyah, Beyaz" />
+        <Field label="Sizes (comma separated)" name="sizes" placeholder="S, M, L, XL" />
+        <Field label="Colors (comma separated)" name="colors" placeholder="Black, White" />
         <Field label={t.products.weight} name="weightKg" type="number" />
         <Field label={t.products.estimatedCost} name="estimatedUnitCostNok" type="number" hint={t.products.estimatedHint} />
         <label className="block sm:col-span-2">

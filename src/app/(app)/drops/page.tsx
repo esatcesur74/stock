@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getContext, requireRole } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { date, isoDate, str } from "@/lib/form";
-import { Empty, Field, PageHeader, TableWrap } from "@/components/ui";
+import { Empty, Field, PageHeader, PRODUCT_TABS, TableWrap, Tabs } from "@/components/ui";
 import { Submit } from "@/components/submit";
 
 async function saveDrop(fd: FormData) {
@@ -41,6 +41,7 @@ export default async function DropsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={t.drops.title} />
+      <Tabs items={PRODUCT_TABS} active="/drops" />
       <form action={saveDrop} className="card grid gap-3 sm:grid-cols-5 sm:items-end">
         <Field label={t.drops.name} name="name" required />
         <Field label={t.drops.season} name="season" placeholder="SS27" />

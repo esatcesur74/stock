@@ -9,7 +9,7 @@ import { useFormStatus } from "react-dom";
  */
 export function Submit({ children, disabled, formAction, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   const { pending, action } = useFormStatus();
-  // Formda birden fazla buton varsa gösterge yalnızca basılana çıkar
+  // With several buttons in a form, only the pressed one shows the spinner
   const mine = pending && (!formAction || typeof formAction !== "function" || action === formAction);
   return (
     <button {...rest} formAction={formAction} disabled={disabled || pending} aria-busy={mine || undefined}>
@@ -27,7 +27,7 @@ export function Flash({ message, tone = "info" }: { message?: string; tone?: "in
     return () => clearTimeout(id);
   }, [message]);
   if (!message || !open) return null;
-  const error = /^hata/i.test(message);
+  const error = /^(hata|error)/i.test(message);
   return (
     <div
       role="status"
@@ -36,7 +36,7 @@ export function Flash({ message, tone = "info" }: { message?: string; tone?: "in
       }`}
     >
       <span className="flex-1">{message}</span>
-      <button type="button" onClick={() => setOpen(false)} className="text-current opacity-60 hover:opacity-100" aria-label="Kapat">
+      <button type="button" onClick={() => setOpen(false)} className="text-current opacity-60 hover:opacity-100" aria-label="Close">
         ✕
       </button>
     </div>

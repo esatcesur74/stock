@@ -2,7 +2,7 @@ import { t } from "@/i18n";
 import { db } from "@/lib/db";
 import { getContext } from "@/lib/auth";
 import { formatNok } from "@/lib/money";
-import { Empty, PageHeader, TableWrap } from "@/components/ui";
+import { Empty, PageHeader, STOCK_TABS, TableWrap, Tabs } from "@/components/ui";
 
 export default async function MovementsPage() {
   const ctx = await getContext();
@@ -15,7 +15,8 @@ export default async function MovementsPage() {
   const s = t.stock;
   return (
     <div className="space-y-4">
-      <PageHeader title={s.movements} back="/stock" />
+      <PageHeader title={s.movements} />
+      <Tabs items={STOCK_TABS} active="/stock/movements" />
       {movements.length === 0 ? (
         <Empty>{t.common.empty}</Empty>
       ) : (
@@ -26,7 +27,7 @@ export default async function MovementsPage() {
                 <th>{t.common.date}</th>
                 <th>{t.products.sku}</th>
                 <th>{t.products.title}</th>
-                <th>Tür</th>
+                <th>Type</th>
                 <th className="num">{s.delta}</th>
                 <th className="num">{s.unitCost}</th>
                 <th>{s.reason}</th>

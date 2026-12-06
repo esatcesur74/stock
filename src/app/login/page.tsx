@@ -6,7 +6,7 @@ import { Submit } from "@/components/submit";
 
 const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-/** Tercihi saklar ve "beni hatırla" kapalıysa oturum çerezleri tarayıcı kapanınca silinir. */
+/** Stores the choice; with "remember me" off, session cookies are cleared when the browser closes. */
 async function setRemember(fd: FormData) {
   const remember = fd.get("remember") === "on";
   const store = await cookies();
@@ -43,7 +43,7 @@ async function signup(formData: FormData) {
 async function forgot(formData: FormData) {
   "use server";
   const email = String(formData.get("email") ?? "").trim();
-  if (!email) redirect(`/login?error=${encodeURIComponent("Önce e-posta adresini yaz.")}`);
+  if (!email) redirect(`/login?error=${encodeURIComponent("Enter your email first.")}`);
   const supabase = await createSupabaseServer();
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${appUrl()}/auth/confirm?next=/reset-password` });
   if (error) redirect(`/login?error=${encodeURIComponent(error.message)}`);

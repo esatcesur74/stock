@@ -42,24 +42,24 @@ export default async function ProductPage({
       <PageHeader title={product.name} back="/products" />
       <Flash message={sp.msg} tone="warn" />
       {product.sampleOnly && (
-        <p className="rounded bg-neutral-100 p-2 text-sm">Bu ürün “sadece sample kaldı” olarak kaldırıldı. Listelerde, stokta ve raporlarda görünmez.</p>
+        <p className="rounded bg-neutral-100 p-2 text-sm">This product was archived as “sample only”. It’s hidden from lists, stock and reports.</p>
       )}
 
       <div className="card flex flex-wrap items-center gap-4">
         {product.imageUrl ? (
           <Image src={product.imageUrl} alt={product.name} width={120} height={120} className="h-28 w-28 rounded object-cover" />
         ) : (
-          <div className="flex h-28 w-28 items-center justify-center rounded bg-neutral-100 text-xs text-neutral-400">Resim yok</div>
+          <div className="flex h-28 w-28 items-center justify-center rounded bg-neutral-100 text-xs text-neutral-400">No image</div>
         )}
         <form action={uploadProductImage} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={product.id} />
           <input type="file" name="image" accept="image/*" capture="environment" className="text-sm" required />
-          <Submit className="btn-secondary">{product.imageUrl ? "Resmi değiştir" : "Resim yükle"}</Submit>
+          <Submit className="btn-secondary">{product.imageUrl ? "Change image" : "Upload image"}</Submit>
         </form>
         {product.imageUrl && (
           <form action={removeProductImage}>
             <input type="hidden" name="id" value={product.id} />
-            <Submit className="btn-danger">Resmi kaldır</Submit>
+            <Submit className="btn-danger">Remove image</Submit>
           </form>
         )}
         <div className="ml-auto flex flex-wrap gap-2">
@@ -67,13 +67,13 @@ export default async function ProductPage({
             <input type="hidden" name="id" value={product.id} />
             <input type="hidden" name="on" value={product.sampleOnly ? "0" : "1"} />
             <Submit className={product.sampleOnly ? "btn-secondary" : "btn-danger"}>
-              {product.sampleOnly ? "Geri al (aktif yap)" : "Sadece sample kaldı, kaldır"}
+              {product.sampleOnly ? "Restore (make active)" : "Sample only, archive"}
             </Submit>
           </form>
           <form action={deleteProduct}>
             <input type="hidden" name="id" value={product.id} />
-            <Submit className="btn-danger" title="Sadece hiç satışı/stok hareketi olmayan ürünlerde">
-              Kalıcı sil
+            <Submit className="btn-danger" title="Only for products without sales or stock movements">
+              Delete permanently
             </Submit>
           </form>
         </div>

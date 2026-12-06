@@ -1,5 +1,6 @@
 "use client";
 
+import { Submit } from "@/components/submit";
 import { useMemo, useState } from "react";
 
 type VariantOpt = { id: string; label: string; price: number; stock: number };
@@ -47,59 +48,59 @@ export function SaleForm({
       <input type="hidden" name="lineCount" value={lines.length} />
       <div className="card grid gap-3 sm:grid-cols-4">
         <label className="block">
-          <span className="label">Kanal</span>
+          <span className="label">Channel</span>
           <select className="input" name="channel" defaultValue={defaultChannel}>
             <option value="POPUP">Pop-up</option>
-            <option value="INVOICE">Fatura</option>
-            <option value="VIPPS">Vipps (elle)</option>
-            <option value="MANUAL">Elle / diğer</option>
+            <option value="INVOICE">Invoice</option>
+            <option value="VIPPS">Vipps</option>
+            <option value="MANUAL">Manual / other</option>
           </select>
         </label>
         <label className="block">
-          <span className="label">Tarih</span>
+          <span className="label">Date</span>
           <input className="input" type="date" name="soldAt" defaultValue={today} required />
         </label>
         <label className="block">
-          <span className="label">Fatura / fiş no</span>
+          <span className="label">Receipt / invoice no.</span>
           <input className="input" name="orderNumber" />
         </label>
         <label className="block">
-          <span className="label">Müşteri</span>
+          <span className="label">Customer</span>
           <input className="input" name="customerName" />
         </label>
       </div>
 
       <div className="space-y-2">
-        <input className="input" placeholder="Ürün ara (ad, renk, beden, SKU)" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input className="input" placeholder="Search products (name, color, size, SKU)" value={filter} onChange={(e) => setFilter(e.target.value)} />
         {lines.map((l, idx) => {
           const v = byId.get(l.variantId);
           return (
             <div key={l.key} className="card grid grid-cols-2 gap-2 sm:grid-cols-[3fr_.7fr_1fr_1fr_.8fr_auto] sm:items-end">
               <label className="col-span-2 block sm:col-span-1">
-                <span className="label">Ürün</span>
+                <span className="label">Product</span>
                 <select className="input" name={`variantId_${idx}`} value={l.variantId} onChange={(e) => update(l.key, { variantId: e.target.value })} required>
-                  <option value="">— seç —</option>
+                  <option value="">— choose —</option>
                   {(v && !shown.includes(v) ? [v, ...shown] : shown).map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.label} · stok {o.stock}
+                      {o.label} · stock {o.stock}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="block">
-                <span className="label">Adet</span>
+                <span className="label">Qty</span>
                 <input className="input" name={`quantity_${idx}`} inputMode="numeric" value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} required />
               </label>
               <label className="block">
-                <span className="label">Fiyat (MVA dahil)</span>
+                <span className="label">Price (incl. VAT)</span>
                 <input className="input" name={`price_${idx}`} inputMode="decimal" placeholder={v ? String(v.price) : ""} value={l.price} onChange={(e) => update(l.key, { price: e.target.value })} />
               </label>
               <label className="block">
-                <span className="label">İndirim NOK</span>
+                <span className="label">Discount NOK</span>
                 <input className="input" name={`discount_${idx}`} inputMode="decimal" value={l.discount} onChange={(e) => update(l.key, { discount: e.target.value, discountPct: "" })} />
               </label>
               <label className="block">
-                <span className="label">İndirim %</span>
+                <span className="label">Discount %</span>
                 <input className="input" name={`discountPct_${idx}`} inputMode="decimal" value={l.discountPct} onChange={(e) => update(l.key, { discountPct: e.target.value, discount: "" })} />
               </label>
               <div className="flex items-end justify-between gap-2 sm:justify-end">
@@ -114,30 +115,30 @@ export function SaleForm({
           );
         })}
         <button type="button" className="btn-secondary" onClick={() => setLines((ls) => [...ls, emptyLine()])}>
-          + Satır ekle
+          + Add line
         </button>
       </div>
 
       <div className="card grid gap-3 sm:grid-cols-4">
         <label className="block">
-          <span className="label">Alınan kargo (MVA dahil)</span>
+          <span className="label">Shipping charged (incl. VAT)</span>
           <input className="input" name="shippingChargedNok" inputMode="decimal" value={shipping} onChange={(e) => setShipping(e.target.value)} />
         </label>
         <label className="block">
-          <span className="label">Ödenen kargo</span>
+          <span className="label">Shipping paid</span>
           <input className="input" name="shippingPaidNok" inputMode="decimal" />
         </label>
         <label className="block">
-          <span className="label">Ödeme ücreti (SumUp/Vipps vb.)</span>
+          <span className="label">Payment fee (SumUp, Vipps…)</span>
           <input className="input" name="paymentFeeNok" inputMode="decimal" />
         </label>
         <label className="block">
-          <span className="label">Not</span>
+          <span className="label">Note</span>
           <input className="input" name="notes" />
         </label>
         <div className="flex items-center justify-between sm:col-span-4">
-          <span className="text-lg font-semibold">Toplam: {nok.format(total)}</span>
-          <button className="btn">Satışı kaydet</button>
+          <span className="text-lg font-semibold">Total: {nok.format(total)}</span>
+          <Submit className="btn">Save sale</Submit>
         </div>
       </div>
     </form>

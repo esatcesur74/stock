@@ -1,21 +1,51 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function PageHeader({ title, actions, back }: { title: ReactNode; actions?: ReactNode; back?: string }) {
+export function PageHeader({ title, actions, back, sub }: { title: ReactNode; actions?: ReactNode; back?: string; sub?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex items-center gap-3">
         {back && (
-          <Link href={back} className="text-neutral-500 hover:text-neutral-900" aria-label="Geri">
+          <Link href={back} className="icon-btn" aria-label="Back">
             ←
           </Link>
         )}
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {sub && <div className="mt-0.5 text-sm text-neutral-500">{sub}</div>}
+        </div>
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
+
+/** Sub-navigation for pages that belong together (Sales · Vipps · Shipping …). */
+export function Tabs({ items, active }: { items: { href: string; label: string }[]; active: string }) {
+  return (
+    <div className="mb-4 inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-neutral-100 bg-white p-1">
+      {items.map((i) => (
+        <Link key={i.href} href={i.href} className={`tab ${i.href === active ? "tab-on" : ""}`}>
+          {i.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export const SALES_TABS = [
+  { href: "/sales", label: "Sales" },
+  { href: "/sales/vipps", label: "Vipps payments" },
+  { href: "/shipping", label: "Shipping costs" },
+];
+export const PRODUCT_TABS = [
+  { href: "/products", label: "Products" },
+  { href: "/drops", label: "Drops" },
+];
+export const STOCK_TABS = [
+  { href: "/stock", label: "Stock" },
+  { href: "/stock/movements", label: "Movements" },
+];
 
 export function Field({
   label,
@@ -87,15 +117,15 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
   return (
     <div className="card">
       <div className="text-xs text-neutral-500">{label}</div>
-      <div className={`mt-1 text-lg font-semibold num text-left ${tone === "neg" ? "text-red-700" : tone === "pos" ? "text-green-700" : ""}`}>
+      <div className={`mt-2 text-2xl font-semibold tracking-tight num text-left ${tone === "neg" ? "text-red-700" : tone === "pos" ? "text-profit" : ""}`}>
         {value}
       </div>
-      {sub && <div className="mt-0.5 text-xs text-neutral-500">{sub}</div>}
+      {sub && <div className="mt-1 text-xs text-neutral-500">{sub}</div>}
     </div>
   );
 }
 
-/** Dosya indirme linki (route handler'a tam sayfa isteği). */
+/** File download link (full page request to a route handler). */
 export function DownloadLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} className="btn-secondary" download>
@@ -105,7 +135,7 @@ export function DownloadLink({ href, children }: { href: string; children: React
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="card text-center text-sm text-neutral-500">{children}</div>;
+  return <div className="card py-8 text-center text-sm text-neutral-500">{children}</div>;
 }
 
 export function TableWrap({ children }: { children: ReactNode }) {

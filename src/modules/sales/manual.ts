@@ -74,7 +74,7 @@ export async function createManualSale(tx: Tx, companyId: string, profileId: str
       qtyDelta: -line.quantity,
       type: "SALE",
       saleItemId: item.id,
-      reason: `${input.channel} satış${input.orderNumber ? ` ${input.orderNumber}` : ""}`,
+      reason: `${input.channel} sale${input.orderNumber ? ` ${input.orderNumber}` : ""}`,
       createdBy: profileId,
     });
   }
@@ -99,7 +99,7 @@ export async function refundItem(tx: Tx, companyId: string, profileId: string, s
       type: "RETURN",
       unitCostNok: item.unitCostNok,
       saleItemId: item.id,
-      reason: `İade ${item.sale.orderNumber ?? ""}`.trim(),
+      reason: `Return ${item.sale.orderNumber ?? ""}`.trim(),
       createdBy: profileId,
     });
   }
@@ -118,7 +118,7 @@ export async function cancelSale(tx: Tx, companyId: string, profileId: string, s
     const remaining = i.quantity - i.refundedQty;
     if (remaining <= 0) continue;
     if (i.variantId) {
-      await recordMovement(tx, { companyId, variantId: i.variantId, qtyDelta: remaining, type: "RETURN", unitCostNok: i.unitCostNok, saleItemId: i.id, reason: "Satış iptali", createdBy: profileId });
+      await recordMovement(tx, { companyId, variantId: i.variantId, qtyDelta: remaining, type: "RETURN", unitCostNok: i.unitCostNok, saleItemId: i.id, reason: "Sale cancelled", createdBy: profileId });
     }
     await tx.saleItem.update({ where: { id: i.id }, data: { refundedQty: i.quantity } });
   }
