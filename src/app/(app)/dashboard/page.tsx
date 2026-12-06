@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProductPerformance } from "@/components/product-performance";
 import { db } from "@/lib/db";
 import { getContext } from "@/lib/auth";
 import { d, formatNok, formatPct, type Decimal } from "@/lib/money";
@@ -191,6 +192,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </div>
             )}
           </Card>
+
+          <Card title="Products" href="/stats">
+            <ProductPerformance rows={a.byProduct.map((p) => ({ id: p.id, name: p.name, units: p.units, revenue: p.revenue.toNumber(), profit: p.profit.toNumber() }))} />
+          </Card>
         </div>
 
         {/* Middle */}
@@ -323,25 +328,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           </Link>
 
-          <Card title="Best sellers" href="/stats">
-            {a.bestSellers.length === 0 ? (
-              <div className="mt-3 text-sm text-neutral-500">—</div>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {a.bestSellers.slice(0, 4).map((b) => (
-                  <div key={b.sku + b.name} className="text-sm">
-                    <div className="flex justify-between gap-2">
-                      <span className="truncate">{b.name}</span>
-                      <b>{b.units}</b>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                      <i className="block h-full rounded-full bg-neutral-900" style={{ width: `${(b.units / Math.max(1, a.bestSellers[0].units)) * 100}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
         </div>
       </div>
     </div>

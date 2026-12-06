@@ -42,6 +42,7 @@ export async function salesAnalytics(companyId: string, opts: { year?: number; d
   const byMonth = new Map<string, Totals>();
   const byYear = new Map<number, Totals>();
   const sellers = new Map<string, { sku: string; name: string; units: number; revenue: Decimal; profit: Decimal }>();
+  const products = new Map<string, { name: string; units: number; revenue: Decimal; profit: Decimal }>();
   const total = zero();
 
   for (const s of sales) {
@@ -88,6 +89,13 @@ export async function salesAnalytics(companyId: string, opts: { year?: number; d
       sel.revenue = sel.revenue.plus(d(i.netNok));
       sel.profit = sel.profit.plus(d(i.profitNok));
       sellers.set(sk, sel);
+
+      const pk = i.variant?.productId ?? i.skuSnapshot ?? i.id;
+      const pr = products.get(pk) ?? { name: i.variant?.product.name ?? (i.title ?? "?").split(" · ")[0], units: 0, revenue: d(0), profit: d(0) };
+      pr.units += qty;
+      pr.revenue = pr.revenue.plus(d(i.netNok));
+      pr.profit = pr.profit.plus(d(i.profitNok));
+      products.set(pk, pr);
     }
 
     const inDrop = opts.dropId ? dropShares.has(opts.dropId) : true;
@@ -127,6 +135,8 @@ export async function salesAnalytics(companyId: string, opts: { year?: number; d
     byMonth: [...byMonth.entries()].map(([month, v]) => ({ month, ...v })).sort((a, b) => a.month.localeCompare(b.month)),
     byYear: [...byYear.entries()].map(([year, v]) => ({ year, ...v })).sort((a, b) => b.year - a.year),
     bestSellers: [...sellers.values()].sort((a, b) => b.units - a.units).slice(0, 10),
+    // Ürün bazında (varyantlar toplanmış): adet, net ciro, kâr
+    byProduct: [...products.entries()].map(([id, v]) => ({ id, ...v })).filter((p) => p.units > 0).sort((a, b) => b.profit.cmp(a.profit)),
     years: [...byYear.keys()].sort((a, b) => b - a),
   };
 }
