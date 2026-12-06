@@ -40,16 +40,6 @@ async function signup(formData: FormData) {
   redirect("/onboarding");
 }
 
-async function forgot(formData: FormData) {
-  "use server";
-  const email = String(formData.get("email") ?? "").trim();
-  if (!email) redirect(`/login?error=${encodeURIComponent("Enter your email first.")}`);
-  const supabase = await createSupabaseServer();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${appUrl()}/auth/confirm?next=/reset-password` });
-  if (error) redirect(`/login?error=${encodeURIComponent(error.message)}`);
-  redirect("/login?info=reset");
-}
-
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; info?: string }> }) {
   const sp = await searchParams;
   return (
@@ -69,14 +59,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <span className="label">{t.auth.password}</span>
           <input className="input" type="password" name="password" required minLength={8} autoComplete="current-password" />
         </label>
-        <div className="flex items-center justify-between text-sm">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" name="remember" defaultChecked /> {t.auth.remember}
-          </label>
-          <Submit className="text-neutral-600 underline" formAction={forgot} formNoValidate>
-            {t.auth.forgot}
-          </Submit>
-        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="remember" defaultChecked /> {t.auth.remember}
+        </label>
         <div className="flex gap-2">
           <Submit className="btn flex-1" formAction={login}>
             {t.auth.login}
