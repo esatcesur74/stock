@@ -214,3 +214,8 @@ summary {
     transform: rotate(360deg);
   }
 }
+
+/* Logo is black: white in dark mode (default) */
+html:not(.light) .logo-img {
+  filter: invert(1);
+}

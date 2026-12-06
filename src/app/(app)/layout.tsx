@@ -28,6 +28,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="mx-auto min-h-screen max-w-[1400px] px-3 py-4 sm:px-6">
       <header className="mb-6 flex flex-wrap items-center gap-3">
+        <Link href="/dashboard" aria-label="stok · Dashboard" className="shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/stok.png" alt="stok" width={480} height={175} className="logo-img h-7 w-auto" />
+        </Link>
         <div className="order-3 flex w-full md:order-none md:w-auto md:flex-1">
           <MainNav />
         </div>

@@ -1,6 +1,6 @@
 // UI strings (English). To add a language, create a file with the same shape and select it in index.ts.
 export const en = {
-  app: { name: "EKIP" },
+  app: { name: "stok" },
   nav: {
     dashboard: "Dashboard",
     products: "Products",

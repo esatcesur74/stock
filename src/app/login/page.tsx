@@ -45,8 +45,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <form className="card w-full max-w-sm space-y-3">
-        <h1 className="text-xl font-semibold">{t.app.name}</h1>
-        <p className="text-sm text-neutral-500">{t.auth.title}</p>
+        <h1 className="sr-only">{t.app.name}</h1>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/stok.png" alt="stok" width={480} height={175} className="logo-img mx-auto mb-1 mt-2 h-14 w-auto" />
+        <p className="text-center text-sm text-neutral-500">{t.auth.title}</p>
         {sp.error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{sp.error}</p>}
         {sp.info && (
           <p className="rounded bg-green-50 p-2 text-sm text-green-700">{sp.info === "reset" ? t.auth.resetSent : t.auth.checkEmail}</p>
