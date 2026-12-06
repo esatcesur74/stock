@@ -58,3 +58,13 @@ export async function shopifyGraphql<T>(cfg: ShopifyConfig, query: string, varia
   if (json.errors) throw new Error(`Shopify API: ${JSON.stringify(json.errors).slice(0, 300)}`);
   return json.data as T;
 }
+
+/** REST Admin API GET; Link başlığındaki sonraki sayfa adresini de döndürür. */
+export async function shopifyRestGet<T>(cfg: ShopifyConfig, pathOrUrl: string): Promise<{ data: T; next: string | null }> {
+  const token = await getAccessToken(cfg);
+  const url = pathOrUrl.startsWith("https://") ? pathOrUrl : `https://${cfg.shop}/admin/api/${cfg.apiVersion}${pathOrUrl}`;
+  const res = await fetch(url, { headers: { "X-Shopify-Access-Token": token }, cache: "no-store" });
+  if (!res.ok) throw new Error(`Shopify API hatası (${res.status})`);
+  const next = res.headers.get("link")?.match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null;
+  return { data: (await res.json()) as T, next };
+}

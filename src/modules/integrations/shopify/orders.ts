@@ -41,6 +41,7 @@ export interface ShopifyOrder {
   shipping_lines?: { price: string; discounted_price?: string; discounted_price_set?: { shop_money: Money } }[];
   total_price?: string;
   fulfillments?: { tracking_number?: string | null; tracking_numbers?: string[] }[];
+  refunds?: ShopifyRefund[];
 }
 export interface ShopifyRefund {
   id: number;
@@ -88,7 +89,7 @@ function lineDiscount(li: LineItem) {
 const ov = (j: unknown): Overrides => (j && typeof j === "object" ? (j as Overrides) : {});
 
 /** orders/create ve orders/updated. İlk gelişte satırları ve stok düşüşünü oluşturur. */
-export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyConfig, o: ShopifyOrder) {
+export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyConfig, o: ShopifyOrder, opts: { skipStock?: boolean } = {}) {
   const externalId = String(o.id);
   const soldAt = new Date(o.processed_at ?? o.created_at);
   const existing = await tx.sale.findUnique({
@@ -161,7 +162,7 @@ export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyC
       },
     });
 
-    if (variant && status !== "CANCELLED") {
+    if (variant && status !== "CANCELLED" && !opts.skipStock) {
       await recordMovement(tx, {
         companyId: company.id,
         variantId: variant.id,
@@ -181,7 +182,7 @@ export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyC
 }
 
 /** refunds/create: iade adetini yazar, restock varsa stoğa geri ekler. */
-export async function applyShopifyRefund(tx: Tx, companyId: string, refund: ShopifyRefund) {
+export async function applyShopifyRefund(tx: Tx, companyId: string, refund: ShopifyRefund, opts: { skipStock?: boolean } = {}) {
   const sale = await tx.sale.findUnique({
     where: { companyId_channel_externalId: { companyId, channel: "SHOPIFY", externalId: String(refund.order_id) } },
     include: { items: true },
@@ -193,7 +194,7 @@ export async function applyShopifyRefund(tx: Tx, companyId: string, refund: Shop
     if (!item) continue;
     await tx.saleItem.update({ where: { id: item.id }, data: { refundedQty: { increment: rli.quantity } } });
     item.refundedQty += rli.quantity;
-    if (item.variantId && rli.restock_type !== "no_restock") {
+    if (item.variantId && rli.restock_type !== "no_restock" && !opts.skipStock) {
       await recordMovement(tx, {
         companyId,
         variantId: item.variantId,

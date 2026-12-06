@@ -8,6 +8,7 @@ export const tr = {
     purchases: "Satın alma",
     stock: "Stok",
     sales: "Satışlar",
+    stats: "İstatistik",
     shipping: "Kargo",
     mva: "MVA",
     settings: "Ayarlar",

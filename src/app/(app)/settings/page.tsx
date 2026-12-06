@@ -7,8 +7,9 @@ import { logAudit } from "@/lib/audit";
 import { decryptJson, encryptJson } from "@/lib/crypto";
 import { date, dec, dv, int, isoDate, str } from "@/lib/form";
 import { DEFAULT_API_VERSION, normalizeShop, type ShopifyConfig } from "@/modules/integrations/shopify/client";
-import { registerShopifyWebhooks, syncShopifyProducts } from "@/modules/integrations/shopify/sync";
+import { registerShopifyWebhooks, syncShopifyProducts, importShopifyOrders } from "@/modules/integrations/shopify/sync";
 import type { VippsConfig } from "@/modules/integrations/vipps/client";
+import { rotateMcpToken } from "@/modules/mcp/server";
 import { Field, PageHeader, TableWrap } from "@/components/ui";
 import { Flash, Submit } from "@/components/submit";
 
@@ -111,6 +112,20 @@ async function syncProducts(fd: FormData) {
   redirect(`/settings?msg=${encodeURIComponent(msg)}`);
 }
 
+async function importOrders(fd: FormData) {
+  "use server";
+  const ctx = await requireRole("ADMIN");
+  let msg: string;
+  try {
+    const since = date(fd, "since") ?? undefined;
+    const r = await importShopifyOrders(ctx.companyId, ctx.userId, { since, deductStock: fd.get("deductStock") === "on" });
+    msg = `Shopify siparişleri: ${r.added} yeni, ${r.updated} güncellendi${r.failed ? `, ${r.failed} hata` : ""}.`;
+  } catch (e) {
+    msg = `Hata: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  redirect(`/settings?msg=${encodeURIComponent(msg)}`);
+}
+
 async function registerWebhooks() {
   "use server";
   const ctx = await requireRole("ADMIN");
@@ -125,6 +140,22 @@ async function registerWebhooks() {
     }
   }
   redirect(`/settings?msg=${encodeURIComponent(msg)}`);
+}
+
+async function newMcpToken() {
+  "use server";
+  const ctx = await requireRole("OWNER");
+  await rotateMcpToken(ctx.companyId);
+  await db.$transaction((tx) => logAudit(tx, { companyId: ctx.companyId, profileId: ctx.userId, entity: "Integration", entityId: "MCP", action: "UPDATE", after: { rotated: true } }));
+  redirect(`/settings?msg=${encodeURIComponent("Yeni AI anahtarı oluşturuldu. Eski adres artık çalışmaz.")}#ai`);
+}
+
+async function disableMcp() {
+  "use server";
+  const ctx = await requireRole("OWNER");
+  await db.integration.updateMany({ where: { companyId: ctx.companyId, provider: "MCP" }, data: { active: false } });
+  await db.$transaction((tx) => logAudit(tx, { companyId: ctx.companyId, profileId: ctx.userId, entity: "Integration", entityId: "MCP", action: "UPDATE", after: { active: false } }));
+  redirect(`/settings?msg=${encodeURIComponent("AI bağlantısı kapatıldı.")}#ai`);
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
@@ -142,6 +173,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const vipps = vippsInteg ? decryptJson<VippsConfig>(vippsInteg.configEncrypted) : null;
   const isOwner = hasRole(ctx, "OWNER");
   const isAdmin = hasRole(ctx, "ADMIN");
+  const mcpInteg = isOwner ? await db.integration.findUnique({ where: { companyId_provider: { companyId: ctx.companyId, provider: "MCP" } } }) : null;
+  const mcpToken = mcpInteg?.active ? decryptJson<{ token: string }>(mcpInteg.configEncrypted).token : null;
+  const mcpUrl = mcpToken ? `${(process.env.APP_URL ?? "").replace(/\/$/, "")}/api/mcp/${mcpToken}` : null;
   const webhookUrl = `${(process.env.APP_URL ?? "https://<uygulama-adresi>").replace(/\/$/, "")}/api/webhooks/shopify`;
 
   return (
@@ -200,6 +234,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <form action={registerWebhooks}>
                 <Submit className="btn-secondary">{"Webhook'ları kaydet"}</Submit>
               </form>
+              <form action={importOrders} className="flex w-full flex-wrap items-center gap-3 border-t pt-3">
+                <label className="flex items-center gap-2 text-sm">
+                  Şu tarihten beri <input className="input w-40" type="date" name="since" />
+                </label>
+                <label className="flex items-center gap-2 text-sm" title="Stok sayımın bu siparişlerden sonra yapıldıysa kapalı bırak">
+                  <input type="checkbox" name="deductStock" /> Stoktan düş
+                </label>
+                <Submit className="btn-secondary">Geçmiş siparişleri içe aktar</Submit>
+                <span className="text-xs text-neutral-500">Tarih boşsa tüm siparişler. Kayıtlı siparişler kopyalanmaz, güncellenir.</span>
+              </form>
               {integ.lastSyncAt && <span className="text-xs text-neutral-500">Son eşleştirme: {integ.lastSyncAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}</span>}
             </div>
           )}
@@ -249,6 +293,41 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Submit className="btn">{t.common.save}</Submit>
             </div>
           </form>
+        </section>
+      )}
+
+      {isOwner && (
+        <section className="space-y-2" id="ai">
+          <h2 className="font-semibold">
+            AI bağlantısı (MCP) {mcpUrl && <span className="badge bg-green-100 text-green-800">Açık</span>}
+          </h2>
+          <div className="card space-y-3">
+            <p className="text-xs text-neutral-500">
+              Claude bu adresle kâr, satış, stok, satın alma, MVA ve müşteri istatistiklerini okuyabilir. Sadece okur, hiçbir şeyi değiştiremez. Adres bir şifre gibidir: kimseyle paylaşma. Sızdığını düşünürsen yenile.
+            </p>
+            {mcpUrl && (
+              <>
+                <label className="block">
+                  <span className="label">MCP adresi</span>
+                  <input className="input font-mono text-xs" readOnly value={mcpUrl} />
+                </label>
+                <p className="text-xs text-neutral-500">
+                  claude.ai: Ayarlar → Connectors → Add custom connector → bu adresi yapıştır. Claude Code:{" "}
+                  <code className="rounded bg-neutral-100 px-1">claude mcp add --transport http ekip &lt;adres&gt;</code>
+                </p>
+              </>
+            )}
+            <div className="flex gap-2">
+              <form action={newMcpToken}>
+                <Submit className="btn-secondary">{mcpUrl ? "Anahtarı yenile" : "AI bağlantısını aç"}</Submit>
+              </form>
+              {mcpUrl && (
+                <form action={disableMcp}>
+                  <Submit className="btn-secondary">Kapat</Submit>
+                </form>
+              )}
+            </div>
+          </div>
         </section>
       )}
 

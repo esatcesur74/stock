@@ -12,6 +12,7 @@ const nav = [
   { href: "/purchases", label: t.nav.purchases },
   { href: "/stock", label: t.nav.stock },
   { href: "/sales", label: t.nav.sales },
+  { href: "/stats", label: t.nav.stats },
   { href: "/shipping", label: t.nav.shipping },
   { href: "/mva", label: t.nav.mva },
   { href: "/settings", label: t.nav.settings },

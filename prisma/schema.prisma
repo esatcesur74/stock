@@ -422,6 +422,7 @@ enum IntegrationProvider {
   SHOPIFY
   VIPPS
   PROFRAKT
+  MCP
 }
 
 model Integration {
@@ -472,6 +473,7 @@ enum AuditSource {
   SHOPIFY
   VIPPS
   PROFRAKT
+  MCP
   SYSTEM
 }
 
