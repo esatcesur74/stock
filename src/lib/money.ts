@@ -42,6 +42,11 @@ export function formatPct(v: Num): string {
   return `${numFmt.format(toNum(v))} %`;
 }
 
+/** Herhangi bir para birimi, ör. EUR "€ 75,00". */
+export function formatMoney(v: Num, currency: string): string {
+  return new Intl.NumberFormat("nb-NO", { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(toNum(v));
+}
+
 export function formatUsd(v: Num): string {
   return new Intl.NumberFormat("nb-NO", { style: "currency", currency: "USD", maximumFractionDigits: 4 }).format(toNum(v));
 }

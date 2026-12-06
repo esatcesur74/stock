@@ -1,0 +1,4 @@
+ALTER TABLE "companies" ADD COLUMN "shop_currency" TEXT;
+ALTER TABLE "variants" ADD COLUMN "shop_price" DECIMAL(12,2);
+ALTER TABLE "sales" ADD COLUMN "currency" TEXT NOT NULL DEFAULT 'NOK';
+ALTER TABLE "sales" ADD COLUMN "fx_rate" DECIMAL(12,6) NOT NULL DEFAULT 1;

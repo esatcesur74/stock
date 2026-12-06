@@ -3,14 +3,15 @@ import Image from "next/image";
 import { t } from "@/i18n";
 import { db } from "@/lib/db";
 import { getContext } from "@/lib/auth";
-import { formatNok } from "@/lib/money";
+import { formatMoney, formatNok } from "@/lib/money";
 import { Empty, PageHeader, PRODUCT_TABS, TableWrap, Tabs } from "@/components/ui";
 import { Submit } from "@/components/submit";
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ drop?: string; q?: string; archived?: string }> }) {
   const ctx = await getContext();
   const sp = await searchParams;
-  const [drops, products] = await Promise.all([
+  const [company, drops, products] = await Promise.all([
+    db.company.findUniqueOrThrow({ where: { id: ctx.companyId }, select: { shopCurrency: true } }),
     db.drop.findMany({ where: { companyId: ctx.companyId }, orderBy: { name: "asc" } }),
     db.product.findMany({
       where: {
@@ -71,6 +72,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               {products.map((p) => {
                 const stock = p.variants.reduce((s, v) => s + v.stockQty, 0);
                 const prices = p.variants.map((v) => Number(v.salePriceNok));
+                const shopPrices = p.variants.filter((v) => v.shopPrice != null).map((v) => Number(v.shopPrice));
                 return (
                   <tr key={p.id}>
                     <td>
@@ -90,7 +92,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     <td>{p.drop?.name ?? t.common.none}</td>
                     <td className="num">{p.variants.length}</td>
                     <td className="num">{stock}</td>
-                    <td className="num">{prices.length ? formatNok(Math.min(...prices)) : t.common.none}</td>
+                    <td className="num">
+                      {prices.length ? formatNok(Math.min(...prices)) : t.common.none}
+                      {shopPrices.length > 0 && company.shopCurrency && company.shopCurrency !== "NOK" && (
+                        <span className="block text-xs text-neutral-500">web {formatMoney(Math.min(...shopPrices), company.shopCurrency)}</span>
+                      )}
+                    </td>
                     <td className="num">{p.estimatedUnitCostNok ? formatNok(p.estimatedUnitCostNok) : t.common.none}</td>
                   </tr>
                 );

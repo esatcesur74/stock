@@ -2,6 +2,8 @@ import "server-only";
 import { db } from "@/lib/db";
 import { decryptJson } from "@/lib/crypto";
 import { logAudit } from "@/lib/audit";
+import { prefetchRates, rateToNok } from "@/lib/fx";
+import { d, r2 } from "@/lib/money";
 import { shopifyGraphql, shopifyRestGet, type ShopifyConfig } from "./client";
 import { applyShopifyRefund, upsertShopifyOrder, type ShopifyOrder } from "./orders";
 
@@ -9,6 +11,14 @@ export async function loadShopifyConfig(companyId: string): Promise<ShopifyConfi
   const integ = await db.integration.findUnique({ where: { companyId_provider: { companyId, provider: "SHOPIFY" } } });
   if (!integ || !integ.active) return null;
   return decryptJson<ShopifyConfig>(integ.configEncrypted);
+}
+
+/** Mağaza para birimini (ör. EUR) okur ve şirkete kaydeder. */
+export async function syncShopCurrency(companyId: string, cfg: ShopifyConfig) {
+  const data: { shop: { currencyCode: string } } = await shopifyGraphql(cfg, "{ shop { currencyCode } }");
+  const cur = data.shop.currencyCode.toUpperCase();
+  await db.company.update({ where: { id: companyId }, data: { shopCurrency: cur } });
+  return cur;
 }
 
 interface VariantNode {
@@ -53,6 +63,10 @@ export async function syncShopifyProducts(companyId: string, profileId: string, 
     after = data.productVariants.pageInfo.hasNextPage ? data.productVariants.pageInfo.endCursor : null;
   } while (after);
 
+  const cur = await syncShopCurrency(companyId, cfg);
+  const fx = d(await rateToNok(cur, new Date()));
+  const toNok = (p: string) => r2(d(p).times(fx)).toFixed(2);
+
   let matched = 0;
   let created = 0;
   let skipped = 0;
@@ -63,7 +77,9 @@ export async function syncShopifyProducts(companyId: string, profileId: string, 
     const bySku = !byId && n.sku ? await db.variant.findFirst({ where: { companyId, sku: n.sku } }) : null;
     const target = byId ?? bySku;
     if (target) {
-      await db.variant.update({ where: { id: target.id }, data: shopifyIds });
+      // Önceki sürüm mağaza fiyatını (EUR) NOK diye kaydetmişti: fiyat aynen Shopify fiyatıysa düzelt.
+      const wrongPrice = cur !== "NOK" && d(target.salePriceNok).eq(d(n.price));
+      await db.variant.update({ where: { id: target.id }, data: { ...shopifyIds, shopPrice: n.price, ...(wrongPrice ? { salePriceNok: toNok(n.price) } : {}) } });
       matched++;
       continue;
     }
@@ -82,7 +98,7 @@ export async function syncShopifyProducts(companyId: string, profileId: string, 
         await logAudit(tx, { companyId, profileId, entity: "Product", entityId: product.id, action: "CREATE", after: product, source: "SHOPIFY" });
       }
       const v = await tx.variant.create({
-        data: { companyId, productId: product.id, sku: n.sku!, size, color, salePriceNok: n.price, ...shopifyIds },
+        data: { companyId, productId: product.id, sku: n.sku!, size, color, salePriceNok: toNok(n.price), shopPrice: n.price, ...shopifyIds },
       });
       await logAudit(tx, { companyId, profileId, entity: "Variant", entityId: v.id, action: "CREATE", after: v, source: "SHOPIFY" });
     });
@@ -122,7 +138,9 @@ export async function registerShopifyWebhooks(companyId: string, callbackUrl: st
 export async function importShopifyOrders(companyId: string, profileId: string, opts: { since?: Date; deductStock: boolean }) {
   const cfg = await loadShopifyConfig(companyId);
   if (!cfg) throw new Error("Shopify is not connected");
+  await syncShopCurrency(companyId, cfg);
   const company = await db.company.findUniqueOrThrow({ where: { id: companyId } });
+  if (company.shopCurrency) await prefetchRates(company.shopCurrency, opts.since ?? new Date("2020-01-01"), new Date());
 
   const qs = new URLSearchParams({ status: "any", limit: "250", order: "created_at asc" });
   if (opts.since) qs.set("created_at_min", opts.since.toISOString());

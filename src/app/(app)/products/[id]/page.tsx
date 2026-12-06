@@ -136,7 +136,7 @@ export default async function ProductPage({
                       <input className="input" name="sku" defaultValue={v.sku} />
                       <input className="input" name="size" defaultValue={v.size ?? ""} />
                       <input className="input" name="color" defaultValue={v.color ?? ""} />
-                      <input className="input" name="salePriceNok" defaultValue={dv(v.salePriceNok)} inputMode="decimal" />
+                      <input className="input" name="salePriceNok" defaultValue={dv(v.salePriceNok)} inputMode="decimal" title={v.shopPrice != null ? `Web price in shop currency: ${dv(v.shopPrice)}` : undefined} />
                       <input
                         className="input"
                         name="estimatedUnitCostNok"

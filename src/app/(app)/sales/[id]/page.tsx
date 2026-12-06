@@ -108,7 +108,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
       <PageHeader
         title={`${t.channels[sale.channel]} ${sale.orderNumber ?? ""}`}
         back="/sales"
-        sub={sale.soldAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Oslo" })}
+        sub={`${sale.soldAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Oslo" })}${sale.currency !== "NOK" ? ` · paid in ${sale.currency}, 1 ${sale.currency} = ${Number(sale.fxRate).toFixed(4)} NOK (Norges Bank)` : ""}`}
         actions={
           <AskClaude
             prompt={`Explain the profit on this sale and whether the price is healthy. Sale ${sale.orderNumber ?? ""} (${t.channels[sale.channel]}): gross ${formatNok(sale.grossTotalNok)} incl. VAT ${formatNok(sale.mvaNok)}, net revenue ${formatNok(sale.netRevenueNok)}, product cost ${formatNok(sale.costTotalNok)}, shipping charged ${formatNok(sale.shippingChargedNok)}, shipping paid ${formatNok(sale.shippingPaidNok)}, payment fee ${formatNok(sale.paymentFeeNok)}, profit ${formatNok(sale.profitNok)} (${formatPct(sale.marginPct)}). Items: ${sale.items.map((i) => `${i.quantity}× ${i.title} at ${formatNok(i.listPriceNok)}, cost ${formatNok(i.unitCostNok)}`).join("; ")}.`}

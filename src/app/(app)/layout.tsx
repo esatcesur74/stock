@@ -28,11 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="mx-auto min-h-screen max-w-[1400px] px-3 py-4 sm:px-6">
       <header className="mb-6 flex flex-wrap items-center gap-3">
-        <Link href="/dashboard" className="flex items-center gap-2.5 text-lg font-extrabold tracking-[0.16em]">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-neutral-900 text-xs tracking-normal text-neutral-50">E</span>
-          EKIP
-        </Link>
-        <div className="order-3 w-full md:order-none md:w-auto md:flex-1 md:justify-center md:px-4 flex">
+        <div className="order-3 flex w-full md:order-none md:w-auto md:flex-1">
           <MainNav />
         </div>
         <div className="ml-auto flex items-center gap-2">

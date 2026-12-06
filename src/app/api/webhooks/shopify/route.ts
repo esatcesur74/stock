@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { decryptJson } from "@/lib/crypto";
 import { normalizeShop, verifyShopifyHmac, type ShopifyConfig } from "@/modules/integrations/shopify/client";
+import { rateToNok } from "@/lib/fx";
 import { applyShopifyRefund, upsertShopifyOrder, type ShopifyOrder, type ShopifyRefund } from "@/modules/integrations/shopify/orders";
 
 /**
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
     seen ?? (await db.webhookEvent.create({ data: { companyId: integ.companyId, provider: "SHOPIFY", externalId, topic, payload } }));
 
   try {
+    // Kuru transaction dışında önceden yükle (ağ isteği tx içinde beklemesin)
+    const po = payload as ShopifyOrder;
+    if (topic.startsWith("orders/") && po.currency) await rateToNok(po.currency, new Date(po.processed_at ?? po.created_at ?? Date.now()));
     await db.$transaction(
       async (tx) => {
         if (topic === "orders/create" || topic === "orders/updated" || topic === "orders/cancelled" || topic === "orders/paid") {

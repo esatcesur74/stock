@@ -23,6 +23,8 @@ model Company {
   name              String
   orgNr             String?   @map("org_nr")
   currency          String    @default("NOK")
+  // Shopify mağaza para birimi (ör. EUR); fiyatlar NOK karşılığına çevrilir
+  shopCurrency      String?   @map("shop_currency")
   mvaRegisteredFrom DateTime? @map("mva_registered_from") @db.Date
   mvaRatePct        Decimal   @default(25) @map("mva_rate_pct") @db.Decimal(5, 2)
   defaultUsdNok     Decimal   @default(10) @map("default_usd_nok") @db.Decimal(10, 4)
@@ -127,6 +129,8 @@ model Variant {
   size                   String?
   color                  String?
   salePriceNok           Decimal  @map("sale_price_nok") @db.Decimal(12, 2) // MVA dahil
+  // Shopify fiyatı mağaza para biriminde (company.shopCurrency)
+  shopPrice              Decimal? @map("shop_price") @db.Decimal(12, 2)
   // Varyanta özel tahmini maliyet; boşsa ürünün tahmini kullanılır
   estimatedUnitCostNok   Decimal? @map("estimated_unit_cost_nok") @db.Decimal(12, 2)
   weightKg               Decimal? @map("weight_kg") @db.Decimal(8, 3)
@@ -303,6 +307,9 @@ model Sale {
   mvaApplicable      Boolean     @default(true) @map("mva_applicable")
   customerName       String?     @map("customer_name")
   trackingNo         String?     @map("tracking_no") // sendingsnummer (Shopify fulfillment veya elle)
+  // Sipariş para birimi ve NOK kuru (Norges Bank, satış günü). Tüm *Nok alanları çevrilmiş tutardır.
+  currency           String      @default("NOK")
+  fxRate             Decimal     @default(1) @map("fx_rate") @db.Decimal(12, 6)
   shippingChargedNok Decimal     @default(0) @map("shipping_charged_nok") @db.Decimal(12, 2) // MVA dahil
   shippingPaidNok    Decimal     @default(0) @map("shipping_paid_nok") @db.Decimal(12, 2) // Profrakt
   paymentFeeNok      Decimal     @default(0) @map("payment_fee_nok") @db.Decimal(12, 2)

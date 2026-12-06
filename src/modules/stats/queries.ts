@@ -80,10 +80,10 @@ export async function salesStats(companyId: string, from?: Date) {
     const addr = raw?.shipping_address ?? raw?.billing_address ?? null;
     if (s.channel === "SHOPIFY") {
       add(cities, addr?.city ? titleCase(addr.city) : "Unknown", gross);
-      add(regions, raw?.shipping_address?.province ? titleCase(raw.shipping_address.province) : "Bilinmiyor", gross);
-      add(countries, addr?.country ?? "Bilinmiyor", gross);
+      add(regions, raw?.shipping_address?.province ? titleCase(raw.shipping_address.province) : "Unknown", gross);
+      add(countries, addr?.country ?? "Unknown", gross);
       const ref = raw?.referring_site ? new URL(raw.referring_site, "https://x").hostname.replace(/^www\./, "") : null;
-      add(sources, ref && ref !== "x" ? ref : raw?.source_name === "web" ? "Direct / unknown" : (raw?.source_name ?? "Bilinmiyor"), gross);
+      add(sources, ref && ref !== "x" ? ref : raw?.source_name === "web" ? "Direct / unknown" : (raw?.source_name ?? "Unknown"), gross);
     }
 
     const k = customerKey(raw, s.customerName);

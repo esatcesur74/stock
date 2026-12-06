@@ -3,6 +3,7 @@ import type { Tx } from "@/lib/db";
 import type { Company, SaleStatus } from "@/generated/prisma/client";
 import { logAudit } from "@/lib/audit";
 import { d, r2 } from "@/lib/money";
+import { rateToNok } from "@/lib/fx";
 import { isMvaApplicable } from "@/modules/mva/mva";
 import { recordMovement } from "@/modules/inventory/stock";
 import { effectiveUnitCost } from "@/modules/inventory/costing";
@@ -97,7 +98,11 @@ export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyC
     include: { items: true },
   });
   const status = mapStatus(o);
-  const shipCharged = shippingCharged(o);
+  // Shopify tutarları mağaza para biriminde gelir (ör. EUR): satış günündeki Norges Bank kuruyla NOKa çevrilir.
+  const currency = (o.currency || company.shopCurrency || "NOK").toUpperCase();
+  const fx = existing && existing.currency === currency ? d(existing.fxRate) : d(await rateToNok(currency, soldAt));
+  const nok = (v: Parameters<typeof d>[0]) => r2(d(v).times(fx));
+  const shipCharged = nok(shippingCharged(o));
 
   if (existing) {
     const o2 = ov(existing.overrides);
@@ -124,6 +129,8 @@ export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyC
       orderNumber: o.name,
       soldAt,
       status,
+      currency,
+      fxRate: fx.toFixed(6),
       mvaApplicable: isMvaApplicable(soldAt, company.mvaRegisteredFrom),
       customerName: [o.customer?.first_name, o.customer?.last_name].filter(Boolean).join(" ") || null,
       shippingChargedNok: shipCharged.toFixed(2),
@@ -155,8 +162,8 @@ export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyC
         skuSnapshot: li.sku,
         title: [li.title, li.variant_title].filter(Boolean).join(" · "),
         quantity: li.quantity,
-        listPriceNok: unitListPrice(li, taxesIncluded).toFixed(2),
-        discountNok: lineDiscount(li).toFixed(2),
+        listPriceNok: nok(unitListPrice(li, taxesIncluded)).toFixed(2),
+        discountNok: nok(lineDiscount(li)).toFixed(2),
         unitCostNok: cost.toFixed(2),
         costSource: ec.source,
       },
@@ -174,7 +181,7 @@ export async function upsertShopifyOrder(tx: Tx, company: Company, cfg: ShopifyC
     }
   }
 
-  const gross = d(o.total_price ?? 0);
+  const gross = nok(o.total_price ?? 0);
   await tx.sale.update({ where: { id: sale.id }, data: { paymentFeeNok: estimatePaymentFee(gross, cfg.feePct ?? 0, cfg.feeFixed ?? 0).toFixed(2) } });
   const final = await recalcSale(tx, company.id, sale.id);
   await logAudit(tx, { companyId: company.id, entity: "Sale", entityId: sale.id, action: "CREATE", after: final, source: "SHOPIFY" });

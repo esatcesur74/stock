@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { t } from "@/i18n";
 import { db } from "@/lib/db";
 import { getContext, hasRole, requireRole } from "@/lib/auth";
+import { hasTestData, loadTestData, removeTestData } from "@/modules/demo/test-data";
 import { logAudit } from "@/lib/audit";
 import { decryptJson, encryptJson } from "@/lib/crypto";
 import { date, dec, dv, int, isoDate, str } from "@/lib/form";
@@ -158,6 +159,26 @@ async function disableMcp() {
   redirect(`/settings?msg=${encodeURIComponent("Claude connection turned off.")}#ai`);
 }
 
+async function loadTest() {
+  "use server";
+  const ctx = await requireRole("OWNER");
+  let msg: string;
+  try {
+    const r = await loadTestData(ctx.companyId, ctx.userId);
+    msg = `Test data loaded: ${r.products} products, ${r.variants} variants, ${r.sales} sales.`;
+  } catch (e) {
+    msg = `Error: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  redirect(`/settings?msg=${encodeURIComponent(msg)}#test-data`);
+}
+
+async function removeTest() {
+  "use server";
+  const ctx = await requireRole("OWNER");
+  const r = await removeTestData(ctx.companyId);
+  redirect(`/settings?msg=${encodeURIComponent(`Test data removed: ${r.sales} sales, ${r.products} products.`)}#test-data`);
+}
+
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const ctx = await getContext();
   const sp = await searchParams;
@@ -176,6 +197,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const mcpInteg = isOwner ? await db.integration.findUnique({ where: { companyId_provider: { companyId: ctx.companyId, provider: "MCP" } } }) : null;
   const mcpToken = mcpInteg?.active ? decryptJson<{ token: string }>(mcpInteg.configEncrypted).token : null;
   const mcpUrl = mcpToken ? `${(process.env.APP_URL ?? "").replace(/\/$/, "")}/api/mcp/${mcpToken}` : null;
+  const testLoaded = isOwner ? await hasTestData(ctx.companyId) : false;
   const webhookUrl = `${(process.env.APP_URL ?? "https://<uygulama-adresi>").replace(/\/$/, "")}/api/webhooks/shopify`;
 
   return (
@@ -329,6 +351,27 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Submit className="btn">{t.common.save}</Submit>
             </div>
           </form>
+        </section>
+      )}
+
+      {isOwner && (
+        <section className="space-y-2" id="test-data">
+          <h2 className="font-semibold">Test data</h2>
+          <div className="card space-y-3 text-sm">
+            <p className="text-neutral-600">
+              Sample products, a received purchase, online orders in EUR and pop-up sales, to see how the app works with data.
+              Everything is marked TEST and can be removed in one click; your real products and orders are not touched.
+            </p>
+            {testLoaded ? (
+              <form action={removeTest}>
+                <Submit className="btn-secondary">Remove test data</Submit>
+              </form>
+            ) : (
+              <form action={loadTest}>
+                <Submit className="btn">Load test data</Submit>
+              </form>
+            )}
+          </div>
         </section>
       )}
 
