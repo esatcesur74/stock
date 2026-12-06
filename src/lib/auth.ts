@@ -29,18 +29,16 @@ export const getContext = cache(async (): Promise<AppContext> => {
   const user = await getUser();
   if (!user) redirect("/login");
 
-  await db.profile.upsert({
-    where: { id: user.id },
-    create: { id: user.id, email: user.email ?? "" },
-    update: {},
-  });
-
   const memberships = await db.membership.findMany({
     where: { profileId: user.id },
     include: { company: true },
     orderBy: { createdAt: "asc" },
   });
-  if (memberships.length === 0) redirect("/onboarding");
+  if (memberships.length === 0) {
+    // Profil sadece ilk girişte oluşturulur (her istekte yazma yapmamak için)
+    await db.profile.upsert({ where: { id: user.id }, create: { id: user.id, email: user.email ?? "" }, update: {} });
+    redirect("/onboarding");
+  }
 
   const wanted = (await cookies()).get(ACTIVE_COMPANY_COOKIE)?.value;
   const m = memberships.find((x) => x.companyId === wanted) ?? memberships[0];
